@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e15">
+<title>Conduite · Lanceur Voiture</title>
+<link rel="stylesheet" href="shared.css">
+<script src="shared.js" defer></script>
+<style>
+  /* ===== Page Conduite — langage « Cap » ===== */
+  [hidden] { display: none !important; }
+  .cd-halo { position: fixed; z-index: 25; pointer-events: none; opacity: 0; left: var(--rail); right: 0; top: 0; bottom: 0; border: 8px solid var(--danger); border-radius: 0; }
+  @media (max-width: 899px), (max-height: 520px) { .cd-halo { left: 0; bottom: var(--bar); } }
+  body.cd-depasse .cd-halo { animation: cd-cadre 1s steps(1) infinite; }
+  @keyframes cd-cadre { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
+
+  .cd-demo { display: none; }
+  body.cd-en-demo .cd-demo { display: inline-flex; }
+  .page-head__act { flex-wrap: wrap; justify-content: flex-end; }
+  .page-head .btn { min-height: 56px; }
+
+  /* ----- Grille ----- */
+  .cd-grille { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  .cd-grille > * { min-width: 0; }
+  .cd-hero { grid-area: hero; } .cd-trajet { grid-area: tra; } .cd-boussole { grid-area: bou; } .cd-infos { grid-area: mes; }
+  .cd-eta { grid-area: eta; } .cd-pause { grid-area: pau; } .cd-reglages { grid-area: reg; }
+  .cd-grille { grid-template-areas: "hero" "tra" "bou" "mes" "eta" "pau" "reg"; }
+  @media (min-width: 600px) {
+    .cd-grille { grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas: "hero hero" "bou mes" "tra tra" "eta pau" "reg reg"; }
+  }
+  @media (min-width: 1100px) and (min-height: 521px) and (min-width: 900px) {
+    .cd-grille { grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-areas: "hero hero bou" "tra eta mes" "pau reg reg"; }
+  }
+
+  /* ----- Jauge de vitesse ----- */
+  .cd-hero { --cd-ring: clamp(250px, min(78vw, 42vh), 380px); --cd-col: var(--accent); border-width: 2px; transition: border-color .15s linear;
+    background: radial-gradient(520px 300px at 20% 0, var(--accent-soft), transparent 70%), linear-gradient(180deg, var(--surface-2), var(--surface)); }
+  .cd-hero[data-etat="proche"] { border-color: var(--warn); }
+  .cd-hero[data-etat="depasse"] { border-color: var(--danger); }
+  .cd-hero-in { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .cd-anneau { position: relative; width: var(--cd-ring); height: var(--cd-ring); flex: none; }
+  .cd-anneau svg { width: 100%; height: 100%; overflow: visible; }
+  .cd-fond { fill: color-mix(in srgb, var(--surface) 70%, transparent); stroke: var(--line); stroke-width: 1; }
+  .cd-piste { fill: none; stroke: var(--surface-3); stroke-width: 12; stroke-linecap: round; }
+  .cd-prog { fill: none; stroke: var(--cd-col); stroke-width: 12; stroke-linecap: round; transition: stroke-dasharray .22s linear; }
+  .cd-bande { fill: none; stroke: var(--danger); stroke-width: 3; stroke-linecap: round; }
+  .cd-gn, .cd-gm { stroke: var(--text-3); stroke-width: 1.2; stroke-linecap: round; opacity: .7; }
+  .cd-gm { stroke-width: 2; opacity: 1; }
+  .cd-gz { stroke: var(--danger); }
+  .cd-gt { fill: var(--text-2); font-family: var(--font-display); font-weight: 600; font-size: 11px; text-anchor: middle; }
+  .cd-gt.cd-gz { fill: var(--danger); stroke: none; }
+  .cd-repere-f { fill: var(--text); } .cd-repere-l { stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
+  .cd-centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 4%; }
+  .cd-vitesse { font-size: calc(var(--cd-ring) * .25); color: var(--text); }
+  .cd-hero[data-etat="proche"] .cd-vitesse { color: var(--warn); }
+  .cd-hero[data-etat="depasse"] .cd-vitesse { color: var(--danger); }
+  .cd-unite { font-family: var(--font-display); font-size: max(20px, calc(var(--cd-ring) * .07)); font-weight: 600; color: var(--text-2); margin-top: 4%; }
+  .cd-etat { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; }
+  .cd-etat .pill { background: var(--surface-3); color: var(--text); border: 1px solid var(--line); }
+  .cd-etat .pill--ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+
+  .cd-limite { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 440px; }
+  .cd-alerte { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 18px; border-radius: 999px;
+    background: var(--ok-soft); color: var(--ok); font-family: var(--font-display); font-weight: 700; font-size: 21px; text-align: center; }
+  .cd-alerte .voyant { width: 14px; height: 14px; border-radius: 50%; background: currentColor; flex: none; }
+  .cd-alerte .t-proche, .cd-alerte .t-depasse { display: none; }
+  .cd-hero[data-etat="proche"] .cd-alerte { background: var(--warn-soft); color: var(--warn); }
+  .cd-hero[data-etat="depasse"] .cd-alerte { background: var(--danger); color: #fff; animation: cd-alerte 1s steps(1) infinite; }
+  .cd-hero[data-etat="proche"] .t-ok, .cd-hero[data-etat="depasse"] .t-ok, .cd-hero[data-etat="depasse"] .t-proche { display: none; }
+  .cd-hero[data-etat="proche"] .t-proche, .cd-hero[data-etat="depasse"] .t-depasse { display: inline; }
+  @keyframes cd-alerte { 50% { background: var(--danger-soft); color: var(--danger); } }
+  .cd-pas { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .cd-pas .btn { width: 64px; height: 64px; min-height: 64px; padding: 0; font-size: 30px; background: var(--surface-3); color: var(--text); box-shadow: none; border: 1px solid var(--line); }
+  .cd-signe { flex: none; width: 96px; height: 96px; border-radius: 50%; background: #fff; border: 10px solid #e0281e; color: #111;
+    display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 40px; line-height: 1; }
+  .cd-lim-u { color: var(--text-2); font-weight: 600; font-size: 17px; text-align: center; }
+  .cd-rapides { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; width: 100%; }
+  .cd-rapides .chip { min-width: 0; min-height: 56px; padding: 0 2px; justify-content: center; font-family: var(--font-display); font-weight: 600; font-size: 20px; }
+
+  @media (min-width: 700px) {
+    .cd-hero { --cd-ring: clamp(230px, min(40vw, 50vh), 360px); }
+    .cd-hero-in { flex-direction: row; justify-content: center; align-items: center; gap: 28px; }
+    .cd-limite { flex: 1 1 0; min-width: 0; max-width: 400px; }
+  }
+  @media (min-width: 1100px) and (min-height: 521px) { .cd-hero { --cd-ring: clamp(240px, min(29vw, 50vh), 350px); } .cd-rapides { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cd-lim-u { display: none; } }
+  @media (max-width: 520px) { .cd-rapides { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cd-alerte { font-size: 19px; } }
+  @media (max-height: 520px) and (min-width: 700px) {
+    .main { gap: 8px; }
+    .cd-hero { --cd-ring: clamp(140px, 46vh, 250px); padding: 10px 16px; }
+    .cd-hero-in { gap: 22px; }
+    .cd-limite { gap: 8px; max-width: 420px; }
+    .cd-alerte { min-height: 48px; font-size: 18px; }
+    .cd-signe { width: 72px; height: 72px; border-width: 8px; font-size: 30px; }
+    .cd-pas .btn { width: 56px; height: 56px; min-height: 56px; }
+    .cd-rapides { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+    .cd-rapides .chip { min-height: 56px; font-size: 18px; }
+    .cd-gt { display: none; } .cd-lim-u { display: none; }
+    .cd-vitesse { font-size: calc(var(--cd-ring) * .34); }
+    .cd-unite { font-size: 16px; margin-top: 2%; }
+    .page-head h1 { font-size: 28px; }
+    .page-head p { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .page-head .pill { min-height: 40px; font-size: 16px; }
+  }
+  /* Téléphone en paysage : vitesse et limite visibles d'emblée, sans défiler (cibles 52 px) */
+  @media (max-height: 520px) and (min-width: 700px) and (max-width: 950px) {
+    .main { padding-top: 8px; }
+    .cd-etat { display: none; }
+    .cd-rapides .chip { min-height: 52px; }
+    .cd-pas .btn { width: 52px; height: 52px; min-height: 52px; }
+    .page-head .btn { min-height: 52px; }
+  }
+  @media (max-width: 520px) {
+    .page-head { flex-wrap: wrap; row-gap: 8px; } .page-head__txt { flex: 1 1 100%; } .page-head__act { justify-content: flex-start; flex-wrap: nowrap; }
+    .page-head p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cd-demo { display: none !important; }
+    .cd-hero { --cd-ring: clamp(250px, min(74vw, 38vh), 380px); }
+  }
+
+  /* Cadre d'alerte : voyant */
+  .cd-ban { display: none; }
+  .cd-ban.on { display: flex; flex-wrap: wrap; }
+  .cd-ban .alert__txt { flex: 1 1 240px; }
+  .cd-ban a.btn, .cd-ban .btn { text-decoration: none; }
+  @media (max-height: 520px) and (min-width: 700px) { .cd-ban { padding: 10px 14px; } .cd-ban .alert__txt span { display: none; } .cd-ban .alert__ico { width: 44px; height: 44px; } .cd-ban .btn { min-height: 52px; } }
+
+  /* ----- Boussole ----- */
+  .cd-boussole { display: flex; flex-direction: column; align-items: stretch; }
+  .cd-boussole .card__title .btn { margin-left: auto; }
+  .cd-rose { width: min(100%, 210px); aspect-ratio: 1; margin: 4px auto 10px; }
+  .cd-rose svg { width: 100%; height: 100%; overflow: visible; }
+  .cd-c-fond { fill: var(--surface-2); stroke: var(--line); stroke-width: 3; }
+  .cd-c-g { stroke: var(--text-3); stroke-width: 1.8; stroke-linecap: round; } .cd-c-g.m { stroke: var(--text-2); stroke-width: 3; }
+  .cd-c-l { fill: var(--text); font-family: var(--font-display); font-weight: 700; font-size: 22px; text-anchor: middle; }
+  .cd-c-l.n { fill: var(--danger); }
+  .cd-c-pointeur { fill: var(--accent); }
+  .cd-c-an { fill: var(--danger); } .cd-c-as { fill: var(--text-3); } .cd-c-pivot { fill: var(--text); stroke: var(--surface-2); stroke-width: 2; }
+  .cd-boussole .compass__val { text-align: center; }
+  .cd-src { font-size: 16px; color: var(--text-2); text-align: center; margin-top: 6px; font-weight: 600; }
+
+  /* ----- Mesures ----- */
+  .cd-infos .stats { grid-template-columns: minmax(0, 1fr); }
+  .cd-infos .stat { flex-direction: row; align-items: center; justify-content: space-between; min-height: 60px; }
+  .cd-infos .stat b i, .stat b i { font-style: normal; }
+
+  /* ----- Trajet ----- */
+  .cd-trajet { display: flex; flex-direction: column; gap: 14px; }
+  .cd-trajet .card__title, .cd-eta .card__title, .cd-pause .card__title, .cd-infos .card__title, .cd-boussole .card__title { margin-bottom: 0; }
+  .cd-chrono-box { padding: 14px 16px; border-radius: var(--r-m); background: var(--surface-2); border: 1px solid var(--line); text-align: center; }
+  .cd-chrono { display: block; font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; font-size: clamp(40px, 5.2vw, 64px); color: var(--accent); white-space: nowrap; }
+  .cd-trajet .stats { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
+  .cd-boutons { display: flex; gap: 12px; flex-wrap: wrap; }
+  .cd-boutons .btn { flex: 1 1 140px; }
+  .cd-boutons .btn:first-child { flex: 2 1 180px; }
+
+  /* ----- Arrivée ----- */
+  .cd-eta { display: flex; flex-direction: column; gap: 14px; }
+  .cd-eta .seg { display: flex; } .cd-eta .seg button { flex: 1 1 0; }
+  .cd-champs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cd-champs .cd-large { grid-column: 1 / -1; }
+  .cd-champs .field label { font-size: 16px; }
+  .cd-res { padding: 14px 18px; border-radius: var(--r-m); background: var(--accent-soft); border: 1px solid var(--line); }
+  .cd-res .cd-res-t { color: var(--text-2); font-weight: 600; font-size: 16px; }
+  .cd-res .cd-res-h { display: block; font-family: var(--font-display); font-weight: 700; font-size: 56px; line-height: 1.05; margin: 4px 0; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .cd-res #cdEtaDuree { color: var(--text-2); font-weight: 600; font-size: 17px; }
+
+  /* ----- Pause ----- */
+  .cd-pause { display: flex; flex-direction: column; gap: 14px; }
+  .cd-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cd-chips .chip { font-weight: 600; font-size: 18px; padding: 0 18px; }
+  .cd-barre { position: relative; height: 18px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+  .cd-barre i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--accent); transition: width .25s linear; }
+  .cd-barre.plein i { background: var(--danger); }
+  .cd-pause-txt { font-weight: 600; font-size: 18px; color: var(--text-2); }
+  .cd-lien { text-decoration: none; }
+
+  /* ----- Réglages ----- */
+  .cd-reg-tete { width: 100%; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; text-align: left; min-height: 56px; color: var(--text); }
+  .cd-reg-tete .card__title { margin: 0; flex: 1; }
+  .cd-fleche { font-size: 28px; color: var(--text-2); transition: transform .2s ease; flex: none; }
+  .cd-reglages.ouvert .cd-fleche { transform: rotate(180deg); }
+  .cd-reg-corps { display: none; margin-top: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 22px; }
+  .cd-reglages.ouvert .cd-reg-corps { display: grid; }
+  .cd-reg-bloc { display: flex; flex-direction: column; gap: 12px; }
+  .cd-lab { font-family: var(--font-display); font-weight: 600; font-size: 18px; color: var(--text-2); }
+  .cd-reg-bloc .seg { align-self: flex-start; }
+  .cd-reg-bloc .stepper { max-width: 300px; }
+  .cd-reg-bloc .stepper .btn--round { width: 56px; height: 56px; }
+  .seg button { min-height: 56px; }
+  .cd-interr { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 64px; padding: 6px 10px 6px 18px; border-radius: var(--r-m);
+    background: var(--surface-2); border: 1px solid var(--line); color: var(--text); font: 600 18px var(--font-text); text-align: left; transition: transform .08s, background .1s; }
+  .cd-interr:active { transform: scale(.97); background: var(--surface-3); }
+  .cd-interr i { width: 64px; height: 36px; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--line); position: relative; flex: none; transition: background .15s, border-color .15s; }
+  .cd-interr i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%; background: var(--text-3); transition: transform .15s ease, background .15s; }
+  .cd-interr[aria-checked="true"] i { background: var(--ok-soft); border-color: var(--ok); }
+  .cd-interr[aria-checked="true"] i::after { background: var(--ok); transform: translateX(28px); }
+  .cd-msg { font-size: 16px; color: var(--text-2); min-height: 1.2em; }
+  .cd-pied { margin: 4px 4px 0; font-size: 15px; color: var(--text-3); text-align: center; }
+  /* ----- Vitesse en grand (un tap) ----- */
+  .cd-anneau { cursor: pointer; }
+  .cd-anneau .cd-agrandir svg { width: 1em; height: 1em; }
+  .cd-agrandir { position: absolute; right: -6px; bottom: -6px; z-index: 2; width: 56px; padding: 0; min-height: 56px; font-size: 22px; }
+  .cd-plein { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.5vh;
+    width: 100%; height: 100%; padding: 12px; margin: 0; border: 12px solid transparent; border-radius: 0; background: var(--bg); color: var(--text); text-align: center; font-family: var(--font-text); }
+  .cd-plein[data-etat="proche"] { border-color: var(--warn); }
+  .cd-plein[data-etat="depasse"] { border-color: var(--danger); animation: cd-cadre 1s steps(1) infinite; }
+  .cd-plein__v, .cd-plein__l { display: flex; flex-direction: column; align-items: center; gap: 1.5vh; }
+  .cd-plein__vit { display: block; font-size: min(46vh, 52vw); line-height: .9; }
+  .cd-plein[data-etat="proche"] .cd-plein__vit { color: var(--warn); }
+  .cd-plein[data-etat="depasse"] .cd-plein__vit { color: var(--danger); }
+  .cd-plein__u { display: block; font-family: var(--font-display); font-weight: 600; font-size: clamp(22px, 5vh, 40px); color: var(--text-2); }
+  .cd-plein .cd-signe { width: clamp(88px, 17vh, 150px); height: clamp(88px, 17vh, 150px); border-width: clamp(8px, 1.6vh, 14px); font-size: clamp(34px, 6.5vh, 58px); }
+  .cd-plein__etat { display: block; min-height: 56px; line-height: 56px; padding: 0 22px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-family: var(--font-display); font-weight: 700; font-size: 22px; }
+  .cd-plein[data-etat="proche"] .cd-plein__etat { background: var(--warn-soft); color: var(--warn); }
+  .cd-plein[data-etat="depasse"] .cd-plein__etat { background: var(--danger); color: #fff; }
+  .cd-plein__aide { display: block; font-size: 16px; color: var(--text-3); font-weight: 600; }
+  @media (orientation: landscape) { .cd-plein { flex-direction: row; gap: 6vw; } .cd-plein__aide { position: absolute; bottom: 14px; left: 0; right: 0; } .cd-plein__vit { font-size: min(62vh, 34vw); } }
+  @media (prefers-reduced-motion: reduce) {
+    .cd-plein[data-etat="depasse"] { animation: none; }
+    body.cd-depasse .cd-halo { animation: none; opacity: 1; }
+    .cd-hero[data-etat="depasse"] .cd-alerte { animation: none; }
+    .cd-prog, .cd-barre i { transition: none; }
+  }
+
+  /* ----- Onglets Conduite / Trajets ----- */
+  .cd-onglets { display: inline-flex; }
+  .cd-onglets button { min-height: 56px; padding: 0 20px; }
+  @media (max-width: 520px) {
+    .page-head__act { flex-wrap: wrap; }
+    .cd-onglets { order: -1; display: flex; flex: 1 1 100%; }
+    .cd-onglets button { flex: 1 1 0; }
+  }
+  @media (max-height: 520px) and (min-width: 700px) { .cd-onglets button { min-height: 52px; padding: 0 14px; } }
+
+  /* ----- Historique des trajets ----- */
+  .cd-tvue { display: flex; flex-direction: column; gap: var(--gap); }
+  .cd-tot { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cd-tot .stat b { font-size: 26px; } .cd-tot .stat small { white-space: nowrap; }
+  @media (max-width: 520px) { .cd-tot { gap: 8px; } .cd-tot .stat { padding: 10px; } .cd-tot .stat span { font-size: 15px; } .cd-tot .stat b { font-size: 22px; } .cd-tact .btn:not(.cd-conf .btn) { flex: 1 1 0; padding: 0 8px; } }
+  @media (max-height: 520px) and (min-width: 700px) { .cd-tot .stat { padding: 8px 14px; } .cd-tot .stat > small { display: none; } .cd-tvue { gap: 8px; } .cd-tact .btn { min-height: 52px; } }
+  .cd-tot .stat small { margin: 0; font-size: 16px; }
+  .cd-tact { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .cd-tact .btn { flex: 0 1 auto; }
+  .cd-conf { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--r-m); background: var(--danger-soft); border: 1px solid var(--danger); flex: 1 1 100%; }
+  .cd-conf b { flex: 1 1 200px; font-size: 18px; }
+  .cd-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--gap); }
+  .cd-trip { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; }
+  .cd-trip__tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .cd-trip__date { font-family: var(--font-display); font-weight: 700; font-size: 20px; }
+  .cd-trip__dist { font-family: var(--font-display); font-weight: 700; font-size: 28px; color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .cd-trip__dist small { font-size: 16px; font-weight: 600; color: var(--text-3); margin-left: 3px; }
+  .cd-trip__ligne { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cd-trip__ligne .pill { min-height: 36px; }
+  .cd-vide { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 36px 20px; }
+  .cd-vide .ico { width: 56px; height: 56px; color: var(--text-3); }
+  .cd-vide h2 { font-family: var(--font-display); font-size: 24px; margin: 0; }
+  .cd-vide p { margin: 0; color: var(--text-2); font-size: 17px; max-width: 420px; }
+  @media (max-height: 520px) and (min-width: 700px) { .cd-vide { padding: 14px; gap: 8px; } .cd-vide .ico { width: 36px; height: 36px; } .cd-trip { padding: 12px 16px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a8.5 8.5 0 1 1 16 0M12 13l3.5-4.5"/></symbol>
+<symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-road" viewBox="0 0 24 24"><path d="M8 3 4.5 21M16 3l3.5 18M12 4v3M12 10.5v3M12 17v3"/></symbol>
+<symbol id="i-cup" viewBox="0 0 24 24"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5c-.8 1 .8 1.7 0 2.7M12 3.5c-.8 1 .8 1.7 0 2.7"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17h.01"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-chevd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6"/></symbol>
+<symbol id="i-tools" viewBox="0 0 24 24"><path d="M14.5 6.2a4 4 0 0 0 4.9 4.9l-9.6 9.6a2.2 2.2 0 0 1-3.1-3.1l9.6-9.6a4 4 0 0 0-1.8-1.8z"/><path d="m15.4 4.6 1.6 1.6M7 17.5h.01"/></symbol>
+</defs></svg>
+<div class="cd-halo" aria-hidden="true"></div>
+<button class="cd-plein" id="cdPlein" type="button" hidden data-etat="ok" aria-label="Fermer la vitesse en grand">
+  <span class="cd-plein__v"><span class="bignum cd-plein__vit" id="cdPleinVit">0</span><span class="cd-plein__u" id="cdPleinU">km/h</span></span>
+  <span class="cd-plein__l"><span class="cd-signe" aria-hidden="true"><span id="cdPleinLim">90</span></span><span class="cd-plein__etat" id="cdPleinEtat">Dans la limite</span></span>
+  <span class="cd-plein__aide">Touchez l'écran pour revenir</span>
+</button>
+<div class="app">
+<main class="main">
+<header class="page-head">
+  <div class="page-head__txt"><h1>Conduite</h1><p id="cdSous">Recherche du signal GPS…</p></div>
+  <div class="page-head__act">
+    <div class="seg cd-onglets" role="group" aria-label="Vue">
+      <button type="button" data-vue="conduite" aria-pressed="true">Conduite</button>
+      <button type="button" data-vue="trajets" aria-pressed="false">Trajets</button>
+    </div>
+    <span class="pill pill--info cd-demo" id="cdBadgeDemo">Démo</span>
+    <span class="pill pill--ok" id="cdBadgeEtat"><span id="cdEtatTxt">En route</span></span>
+    <button class="btn btn--ghost btn--sm" id="cdBtnDemo" type="button">Mode démo</button>
+  </div>
+</header>
+
+<section class="alert cd-ban" id="cdBan" role="alert" aria-live="assertive">
+  <span class="alert__ico"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg></span>
+  <div class="alert__txt"><b>Pause conseillée</b><span id="cdBanTxt">Vous conduisez depuis longtemps.</span></div>
+  <button class="btn btn--warn" id="cdBanOk" type="button"><svg class="ico" aria-hidden="true"><use href="#i-cup"/></svg>Je fais une pause</button>
+  <a class="btn btn--ghost" href="https://www.google.com/maps/search/?api=1&amp;query=aire+de+repos" target="_blank" rel="noopener">Aires de repos</a>
+</section>
+
+<div class="cd-tvue" id="cdVueTrajets" hidden>
+  <div class="stats cd-tot" id="cdTot"></div>
+  <div class="cd-tact">
+    <button class="btn btn--ghost" id="cdExport" type="button">Exporter (CSV)</button>
+    <button class="btn btn--ghost btn--danger" id="cdEfface" type="button">Tout effacer</button>
+    <div class="cd-conf" id="cdConf" hidden role="alertdialog" aria-label="Confirmer l'effacement">
+      <b>Effacer tous les trajets enregistrés ?</b>
+      <button class="btn btn--danger" id="cdEffOui" type="button">Oui, tout effacer</button>
+      <button class="btn btn--ghost" id="cdEffNon" type="button">Annuler</button>
+    </div>
+  </div>
+  <div class="cd-liste" id="cdListe"></div>
+</div>
+
+<div class="cd-grille" id="cdVueConduite">
+  <section class="card cd-hero" id="cdHero" data-etat="ok" aria-label="Vitesse">
+    <div class="cd-hero-in">
+      <div class="cd-anneau">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="cd-fond" cx="100" cy="100" r="93"/>
+          <circle class="cd-piste" cx="100" cy="100" r="84" pathLength="100" stroke-dasharray="75 25" transform="rotate(135 100 100)"/>
+          <circle class="cd-prog" id="cdProg" cx="100" cy="100" r="84" pathLength="100" stroke-dasharray="0 100" transform="rotate(135 100 100)"/>
+          <circle class="cd-bande" id="cdBande" cx="100" cy="100" r="94.5" pathLength="100" stroke-dasharray="0 75 0 100" transform="rotate(135 100 100)"/>
+          <g id="cdGrads"></g>
+          <g id="cdTickL" transform="rotate(225 100 100)"><line class="cd-repere-l" x1="100" y1="6" x2="100" y2="24"/><polygon class="cd-repere-f" points="100,9 92,-6 108,-6"/></g>
+        </svg>
+        <div class="cd-centre">
+          <div class="bignum cd-vitesse" id="cdVit" aria-live="off">0</div>
+          <div class="unit cd-unite" id="cdUnite">km/h</div>
+        </div>
+        <div class="cd-etat"><span class="pill pill--ok" id="cdGare">En route</span></div>
+        <button class="btn btn--ghost btn--round cd-agrandir" id="cdBtnPlein" type="button" aria-label="Afficher la vitesse en grand"><svg class="ico" aria-hidden="true"><use href="#i-expand"/></svg></button>
+      </div>
+      <div class="cd-limite">
+        <div class="cd-alerte" role="status"><i class="voyant"></i><span class="t-ok">Dans la limite</span><span class="t-proche">Proche de la limite</span><span class="t-depasse">Limite dépassée</span></div>
+        <div class="cd-pas">
+          <button class="btn btn--round" type="button" data-lim="-1" aria-label="Diminuer la limite"><svg class="ico" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <div class="cd-signe" role="img" aria-label="Limite de vitesse"><span id="cdLimVal">90</span></div>
+          <button class="btn btn--round" type="button" data-lim="1" aria-label="Augmenter la limite"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+        </div>
+        <div class="cd-lim-u">Limite en <span id="cdLimU">km/h</span></div>
+        <div class="cd-rapides" id="cdRapides"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card cd-boussole" aria-label="Boussole">
+    <h2 class="card__title"><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg>Boussole<button class="btn btn--sm" id="cdBtnBoussole" type="button" hidden>Activer</button></h2>
+    <div class="cd-rose">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <polygon class="cd-c-pointeur" points="100,14 91,-2 109,-2"/>
+        <g id="cdRose">
+          <circle class="cd-c-fond" cx="100" cy="100" r="88"/>
+          <g id="cdGrad"></g>
+          <text class="cd-c-l n" x="100" y="48" dy=".35em">N</text>
+          <text class="cd-c-l" x="152" y="100" dy=".35em">E</text>
+          <text class="cd-c-l" x="100" y="152" dy=".35em">S</text>
+          <text class="cd-c-l" x="48" y="100" dy=".35em">O</text>
+          <polygon class="cd-c-an" points="100,60 108,100 92,100"/>
+          <polygon class="cd-c-as" points="100,140 108,100 92,100"/>
+          <circle class="cd-c-pivot" cx="100" cy="100" r="6"/>
+        </g>
+      </svg>
+    </div>
+    <div class="compass__val"><span id="cdCapDeg">—</span><small id="cdCapLet">—</small></div>
+    <div class="cd-src" id="cdSrc">Source : en attente</div>
+  </section>
+
+  <section class="card cd-infos" aria-label="Mesures">
+    <h2 class="card__title"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg>Mesures<span class="pill" id="cdPrec">—</span></h2>
+    <div class="stats" style="margin-top:12px">
+      <div class="stat"><span>Altitude</span><b><i id="cdAlt">—</i><small id="cdAltU">m</small></b></div>
+      <div class="stat"><span>Précision</span><b><i id="cdAcc">—</i><small id="cdAccU">m</small></b></div>
+      <div class="stat"><span>Mesures</span><b id="cdN">0</b></div>
+    </div>
+  </section>
+
+  <section class="card cd-trajet" aria-label="Trajet">
+    <h2 class="card__title"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>Trajet<span class="pill" id="cdChronoEtat">Arrêté</span></h2>
+    <div class="cd-chrono-box"><span class="cd-chrono" id="cdChrono">00:00:00</span></div>
+    <div class="stats">
+      <div class="stat"><span>Distance</span><b><i id="cdDist">0,0</i><small id="cdDistU">km</small></b></div>
+      <div class="stat"><span>Moyenne</span><b><i id="cdMoy">0</i><small class="cd-uv">km/h</small></b></div>
+      <div class="stat"><span>Vitesse max</span><b><i id="cdMax">0</i><small class="cd-uv">km/h</small></b></div>
+      <div class="stat"><span>À l'arrêt</span><b id="cdArret">00:00</b></div>
+    </div>
+    <div class="cd-boutons">
+      <button class="btn" id="cdStart" type="button">Démarrer</button>
+      <button class="btn btn--ghost" id="cdReset" type="button">Remise à zéro</button>
+    </div>
+  </section>
+
+  <section class="card cd-eta" aria-label="Heure d'arrivée">
+    <h2 class="card__title"><svg class="ico" aria-hidden="true"><use href="#i-road"/></svg>Heure d'arrivée</h2>
+    <div class="seg">
+      <button type="button" data-mode="vitesse" aria-pressed="true">Par vitesse</button>
+      <button type="button" data-mode="duree" aria-pressed="false">Par durée</button>
+    </div>
+    <div class="cd-champs">
+      <div class="field cd-large" id="cdLabDist"><label for="cdEtaDist">Distance restante (km)</label><input type="number" id="cdEtaDist" inputmode="decimal" min="0" step="any" placeholder="ex. 120"></div>
+      <div class="field cd-large" id="cdLabVit"><label for="cdEtaVit">Vitesse moyenne prévue (km/h)</label><input type="number" id="cdEtaVit" inputmode="decimal" min="1" step="any" placeholder="ex. 90"></div>
+      <div class="field" id="cdLabH" hidden><label for="cdEtaH">Heures</label><input type="number" id="cdEtaH" inputmode="numeric" min="0" step="1" placeholder="1"></div>
+      <div class="field" id="cdLabM" hidden><label for="cdEtaM">Minutes</label><input type="number" id="cdEtaM" inputmode="numeric" min="0" max="59" step="1" placeholder="30"></div>
+    </div>
+    <button class="btn btn--ghost btn--sm" id="cdEtaMoy" type="button">Utiliser ma vitesse moyenne</button>
+    <div class="cd-res" aria-live="polite">
+      <div class="cd-res-t">Arrivée prévue</div>
+      <span class="cd-res-h" id="cdEtaHeure">--:--</span>
+      <div id="cdEtaDuree">Saisissez une distance et une vitesse.</div>
+    </div>
+  </section>
+
+  <section class="card cd-pause" aria-label="Rappel de pause">
+    <h2 class="card__title"><svg class="ico" aria-hidden="true"><use href="#i-cup"/></svg>Rappel de pause</h2>
+    <div class="cd-chips" id="cdPauseChips"></div>
+    <div class="cd-barre" id="cdBarre"><i id="cdBarreI"></i></div>
+    <div class="cd-pause-txt" id="cdPauseTxt">Temps de conduite : 0 min</div>
+    <a class="btn btn--ghost btn--sm cd-lien" href="https://www.google.com/maps/search/?api=1&amp;query=aire+de+repos" target="_blank" rel="noopener">Chercher une aire de repos</a>
+  </section>
+
+  <section class="card cd-reglages" id="cdReg">
+    <button class="cd-reg-tete" id="cdRegBtn" type="button" aria-expanded="false" aria-controls="cdRegCorps">
+      <h2 class="card__title"><svg class="ico" aria-hidden="true"><use href="#i-tools"/></svg>Réglages</h2>
+      <svg class="ico cd-fleche" aria-hidden="true"><use href="#i-chevd"/></svg>
+    </button>
+    <div class="cd-reg-corps" id="cdRegCorps">
+      <div class="cd-reg-bloc">
+        <div class="cd-lab">Unités</div>
+        <div class="seg"><button type="button" data-unite="kmh" aria-pressed="true">km/h</button><button type="button" data-unite="mph" aria-pressed="false">mph</button></div>
+        <div class="cd-lab">Limite</div>
+        <div class="stepper">
+          <button class="btn btn--round" type="button" data-lim="-1" aria-label="Diminuer la limite"><svg class="ico" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <div class="stepper__val"><span id="cdLimVal2">90</span><small class="cd-uv">km/h</small></div>
+          <button class="btn btn--round" type="button" data-lim="1" aria-label="Augmenter la limite"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+        </div>
+      </div>
+      <div class="cd-reg-bloc">
+        <div class="cd-lab">Alertes</div>
+        <button class="cd-interr" id="cdSw-son" type="button" role="switch" aria-checked="true">Bip de limite dépassée<i></i></button>
+        <button class="cd-interr" id="cdSw-pause" type="button" role="switch" aria-checked="true">Bip de pause<i></i></button>
+        <button class="cd-interr" id="cdSw-vib" type="button" role="switch" aria-checked="true">Vibration<i></i></button>
+        <div class="cd-msg" id="cdMsgAlerte"></div>
+      </div>
+      <div class="cd-reg-bloc">
+        <div class="cd-lab">Source des données</div>
+        <button class="btn btn--ghost" id="cdBtnGps" type="button">Relancer le GPS</button>
+        <div class="cd-msg" id="cdMsgGps"></div>
+      </div>
+    </div>
+  </section>
+</div>
+<p class="cd-pied" id="cdPied">Indications fournies à titre informatif : respectez la signalisation et regardez la route.</p>
+</main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var L = window.Lanceur;
+  function init() {
+    L = window.Lanceur || { lis: function (k, d) { return d; }, sauve: function () {}, toast: function () {}, tap: function () {} };
+    start();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function pr(b, on) { b.setAttribute("aria-pressed", on ? "true" : "false"); }
+  var MPH = 0.621371, KM2MI = 0.621371, M2FT = 3.28084;
+
+  function start() {
+    var K = "lanceur-conduite-";
+    var reg = Object.assign({ unite: "kmh", son: true, vib: true, limite: 90, pause: 120, sonPause: true }, L.lis(K + "reglages", {}) || {});
+    var tr = Object.assign({ actif: false, chrono: 0, dist: 0, vmax: 0, arret: 0, conduite: 0, pauseOk: false, debut: 0, depass: 0 }, L.lis(K + "trajet", {}) || {});
+    var eta = Object.assign({ mode: "vitesse", dist: "", vit: "", h: "", m: "" }, L.lis(K + "eta", {}) || {});
+
+    var S = { v: 0, acc: null, alt: null, n: 0, lat: null, lon: null, ts: 0, capGps: null, capOri: null, oriTs: 0, capAff: 0, capCible: null,
+              demo: false, demoForce: false, gpsOk: false, watch: null, slowSince: 0, gare: false, depasse: false, lastBeep: 0, lastVib: 0, arme: true, pauseBeep: false };
+    var reduit = false;
+    try { reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+
+    function sauveReg() { L.sauve(K + "reglages", reg); }
+    function sauveTrajet() { L.sauve(K + "trajet", tr); }
+    function sauveEta() { L.sauve(K + "eta", eta); }
+    function tap() { try { L.tap(); } catch (e) {} }
+
+    /* ---------- unités ---------- */
+    function fv() { return reg.unite === "mph" ? MPH : 1; }
+    function uv() { return reg.unite === "mph" ? "mph" : "km/h"; }
+    function fmtV(kmh) { return Math.round(kmh * fv()); }
+    function fmtDist(m) { var v = m / 1000 * (reg.unite === "mph" ? KM2MI : 1); return v.toFixed(1).replace(".", ","); }
+    function fmtHMS(ms) { var s = Math.floor(ms / 1000); return pad(Math.floor(s / 3600)) + ":" + pad(Math.floor(s % 3600 / 60)) + ":" + pad(s % 60); }
+    function fmtMS(ms) { var s = Math.floor(ms / 1000); return pad(Math.floor(s / 60)) + ":" + pad(s % 60); }
+    function fmtDuree(min) { min = Math.round(min); var h = Math.floor(min / 60), m = min % 60; return h ? h + " h " + pad(m) + " min" : m + " min"; }
+
+    /* ---------- construction de l'interface ---------- */
+    var gr = $("cdGrad"), gs = "";
+    for (var a = 0; a < 360; a += 10) { var mj = a % 30 === 0; gs += '<line class="cd-c-g' + (mj ? " m" : "") + '" x1="100" y1="13" x2="100" y2="' + (mj ? 25 : 19) + '" transform="rotate(' + a + ' 100 100)"/>'; }
+    gr.innerHTML = gs;
+    /* graduations de la jauge de vitesse : recalculées selon l'échelle, l'unité et la limite */
+    function bâtirGraduations() {
+      var E = echelle(), f = fv(), dmax = E * f, pm = dmax > 200 ? 10 : 5, pM = dmax > 200 ? 40 : 20, s = "", t = "";
+      for (var d = 0; d <= dmax + 0.01; d += pm) {
+        var maj = Math.round(d) % pM === 0, fr = Math.min(1, d / dmax), ang = 225 + 270 * fr, rad = (ang * Math.PI) / 180;
+        var hors = d / f > reg.limite + 0.5 ? " cd-gz" : "";
+        s += '<line class="' + (maj ? "cd-gm" : "cd-gn") + hors + '" x1="100" y1="23" x2="100" y2="' + (maj ? 33 : 28) + '" transform="rotate(' + ang.toFixed(1) + ' 100 100)"/>';
+        if (maj) t += '<text class="cd-gt' + hors + '" x="' + (100 + 57 * Math.sin(rad)).toFixed(1) + '" y="' + (100 - 57 * Math.cos(rad)).toFixed(1) + '" dy=".35em">' + Math.round(d) + "</text>";
+      }
+      $("cdGrads").innerHTML = s + t;
+    }
+
+    var VAL_RAP = [30, 50, 80, 90, 110, 130];
+    function bâtirRapides() {
+      var h = "";
+      VAL_RAP.forEach(function (v) { h += '<button class="chip" type="button" aria-pressed="false" data-rap="' + v + '">' + fmtV(v) + "</button>"; });
+      $("cdRapides").innerHTML = h;
+      majLimite();
+    }
+    var PAUSES = [[60, "1 h"], [90, "1 h 30"], [120, "2 h"], [180, "3 h"], [0, "Désactivé"]];
+    (function () {
+      var h = "";
+      PAUSES.forEach(function (p) { h += '<button class="chip" type="button" aria-pressed="false" data-pause="' + p[0] + '">' + p[1] + "</button>"; });
+      $("cdPauseChips").innerHTML = h;
+    })();
+
+    function majLimite() {
+      var disp = fmtV(reg.limite);
+      $("cdLimVal").textContent = disp; $("cdLimVal2").textContent = disp;
+      $("cdLimU").textContent = uv();
+      Array.prototype.forEach.call(document.querySelectorAll(".cd-uv"), function (e) { e.textContent = uv(); });
+      Array.prototype.forEach.call(document.querySelectorAll("[data-rap]"), function (b) {
+        pr(b, Math.abs(+b.getAttribute("data-rap") - reg.limite) < 0.6);
+        b.textContent = fmtV(+b.getAttribute("data-rap"));
+      });
+      /* repère sur l'anneau */
+      var f = clamp(reg.limite / echelle(), 0, 1);
+      $("cdTickL").setAttribute("transform", "rotate(" + (225 + 270 * f) + " 100 100)");
+      $("cdBande").setAttribute("stroke-dasharray", "0 " + (75 * f) + " " + (75 - 75 * f) + " 100");
+      bâtirGraduations(); majPlein();
+      $("cdUnite").textContent = uv() === "mph" ? "mph" : "km/h";
+      $("cdDistU").textContent = reg.unite === "mph" ? "mi" : "km";
+      $("cdAltU").textContent = reg.unite === "mph" ? "ft" : "m";
+      $("cdAccU").textContent = reg.unite === "mph" ? "ft" : "m";
+      Array.prototype.forEach.call(document.querySelectorAll("[data-unite]"), function (b) { pr(b, b.getAttribute("data-unite") === reg.unite); });
+    }
+    function echelle() { return Math.max(160, Math.ceil(reg.limite * 1.3 / 10) * 10); }
+
+    var TRAJETS = L.lis(K + "trajets", []); if (!Array.isArray(TRAJETS)) TRAJETS = [];
+    function sauveTrajets() { L.sauve(K + "trajets", TRAJETS); }
+    function majSwitch(id, on) { $(id).setAttribute("aria-checked", on ? "true" : "false"); }
+    function majReglagesUI() {
+      majSwitch("cdSw-son", reg.son); majSwitch("cdSw-vib", reg.vib); majSwitch("cdSw-pause", reg.sonPause);
+      var g = L.lis("lanceur-reglages", {}) || {};
+      $("cdMsgAlerte").textContent = g.alertesSon === false ? "Les alertes sonores sont désactivées dans les réglages généraux." : "";
+      Array.prototype.forEach.call(document.querySelectorAll("[data-pause]"), function (b) { pr(b, +b.getAttribute("data-pause") === reg.pause); });
+      majLimite();
+    }
+
+    /* ---------- limite ---------- */
+    function changeLimite(sens) {
+      var pas = 5, disp = Math.round(reg.limite * fv() / pas) * pas + sens * pas;
+      disp = clamp(disp, 5, 200);
+      reg.limite = Math.round(disp / fv());
+      sauveReg(); majLimite(); majVitesse();
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("[data-lim]"), function (b) {
+      b.addEventListener("click", function () { tap(); changeLimite(+b.getAttribute("data-lim")); });
+    });
+    $("cdRapides").addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-rap]") : null; if (!b) return;
+      tap(); reg.limite = +b.getAttribute("data-rap"); sauveReg(); majLimite(); majVitesse();
+    });
+
+    /* ---------- réglages ---------- */
+    $("cdRegBtn").addEventListener("click", function () {
+      var o = !$("cdReg").classList.contains("ouvert");
+      $("cdReg").classList.toggle("ouvert", o); $("cdRegBtn").setAttribute("aria-expanded", o ? "true" : "false"); tap();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-unite]"), function (b) {
+      b.addEventListener("click", function () { tap(); reg.unite = b.getAttribute("data-unite"); sauveReg(); bâtirRapides(); majReglagesUI(); majVitesse(); majTrajet(); majMesures(); });
+    });
+    $("cdSw-son").addEventListener("click", function () {
+      reg.son = !reg.son; sauveReg(); majReglagesUI(); tap();
+      if (reg.son) bip("limite");
+    });
+    $("cdSw-pause").addEventListener("click", function () {
+      reg.sonPause = !reg.sonPause; sauveReg(); majReglagesUI(); tap();
+      if (reg.sonPause) bip("pause");
+    });
+    $("cdSw-vib").addEventListener("click", function () {
+      reg.vib = !reg.vib; sauveReg(); majReglagesUI();
+      if (reg.vib) {
+        try { if (navigator.vibrate) navigator.vibrate(60); else $("cdMsgAlerte").textContent = "Vibration non prise en charge sur cet appareil."; }
+        catch (e) { $("cdMsgAlerte").textContent = "Vibration indisponible."; }
+      }
+    });
+    $("cdPauseChips").addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-pause]") : null; if (!b) return;
+      tap(); reg.pause = +b.getAttribute("data-pause"); sauveReg(); majReglagesUI(); majPause();
+    });
+
+    /* ---------- son & vibration ---------- */
+    function bip(type) {
+      if (!(type === "pause" ? reg.sonPause : reg.son)) return;
+      try { if (L.bip) L.bip(type); } catch (e) {}
+    }
+    function vibre() {
+      if (!reg.vib) return;
+      try { if (navigator.vibrate) navigator.vibrate([180, 80, 180]); } catch (e) {}
+    }
+    /* ---------- affichage vitesse ---------- */
+    function majVitesse() {
+      var v = S.v, lim = reg.limite;
+      $("cdVit").textContent = fmtV(v);
+      var f = clamp(v / echelle(), 0, 1);
+      $("cdProg").setAttribute("stroke-dasharray", (75 * f) + " 100");
+      $("cdProg").style.opacity = f < 0.004 ? 0 : 1;
+      var col = v > lim ? "var(--danger)" : (v > lim * 0.9 ? "var(--warn)" : "var(--accent)");
+      $("cdHero").style.setProperty("--cd-col", col);
+      $("cdHero").setAttribute("data-etat", v > lim ? "depasse" : (v > lim * 0.9 ? "proche" : "ok"));
+      majPlein();
+      var dep = v > lim;
+      if (dep && S.arme) { S.arme = false; if (tr.actif) tr.depass = (tr.depass || 0) + 1; bip("limite"); }
+      else if (v <= lim - 3) S.arme = true;
+      if (dep !== S.depasse) { S.depasse = dep; document.body.classList.toggle("cd-depasse", dep); }
+    }
+
+    /* ---------- vitesse en grand (un tap sur le cadran) ---------- */
+    function majPlein() {
+      var P = $("cdPlein"); if (!P || P.hidden) return;
+      var v = S.v, lim = reg.limite, et = v > lim ? "depasse" : (v > lim * 0.9 ? "proche" : "ok");
+      $("cdPleinVit").textContent = fmtV(v); $("cdPleinLim").textContent = fmtV(lim); $("cdPleinU").textContent = uv();
+      P.setAttribute("data-etat", et);
+      $("cdPleinEtat").textContent = et === "depasse" ? "Limite dépassée" : (et === "proche" ? "Proche de la limite" : "Dans la limite");
+    }
+    function pleinOuvre(o) {
+      var P = $("cdPlein"); P.hidden = !o; majPlein();
+      if (o) { try { P.focus(); } catch (e) {} } else { try { $("cdBtnPlein").focus(); } catch (e) {} }
+    }
+    $("cdBtnPlein").parentNode.addEventListener("click", function () { tap(); pleinOuvre(true); });
+    $("cdPlein").addEventListener("click", function () { tap(); pleinOuvre(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("cdPlein").hidden) pleinOuvre(false); });
+
+    /* ---------- boussole ---------- */
+    var LET = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+    function majCapTexte(h) {
+      var d = ((Math.round(h) % 360) + 360) % 360;
+      $("cdCapDeg").textContent = d + "°";
+      $("cdCapLet").textContent = LET[Math.round(d / 45) % 8];
+    }
+    function cibleCap() {
+      var now = Date.now();
+      if (!S.demo && S.capOri !== null && now - S.oriTs < 3000) return { h: S.capOri, src: "Capteur d'orientation" };
+      if (S.capGps !== null) return { h: S.capGps, src: S.demo ? "Cap simulé (démo)" : "Cap GPS" };
+      return null;
+    }
+    function boucleCap() {
+      var c = cibleCap();
+      if (c) {
+        var diff = ((c.h - S.capAff + 540) % 360) - 180;
+        S.capAff = reduit || Math.abs(diff) < 0.2 ? c.h : S.capAff + diff * 0.18;
+        S.capAff = (S.capAff + 360) % 360;
+        $("cdRose").setAttribute("transform", "rotate(" + (-S.capAff).toFixed(1) + " 100 100)");
+        majCapTexte(c.h);
+        if ($("cdSrc").getAttribute("data-s") !== c.src) { $("cdSrc").setAttribute("data-s", c.src); $("cdSrc").textContent = "Source : " + c.src; }
+      }
+      requestAnimationFrame(boucleCap);
+    }
+    function surOrientation(e) {
+      try {
+        var h = null;
+        if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading;
+        else if (e.alpha !== null && e.alpha !== undefined && (e.absolute || e.type === "deviceorientationabsolute")) h = 360 - e.alpha;
+        if (h === null || isNaN(h)) return;
+        S.capOri = (h + 360) % 360; S.oriTs = Date.now();
+      } catch (er) {}
+    }
+    var oriBranche = false;
+    function brancheOrientation() {
+      if (oriBranche) return;
+      try {
+        window.addEventListener("deviceorientationabsolute", surOrientation, true);
+        window.addEventListener("deviceorientation", surOrientation, true);
+        oriBranche = true;
+      } catch (e) {}
+    }
+    (function () {
+      try {
+        if (!("DeviceOrientationEvent" in window)) { return; }
+        if (typeof DeviceOrientationEvent.requestPermission === "function") { $("cdBtnBoussole").hidden = false; }
+        else brancheOrientation();
+      } catch (e) {}
+    })();
+    $("cdBtnBoussole").addEventListener("click", function () {
+      tap();
+      try {
+        DeviceOrientationEvent.requestPermission().then(function (r) {
+          if (r === "granted") { brancheOrientation(); $("cdBtnBoussole").hidden = true; L.toast("Boussole activée"); }
+          else L.toast("Boussole refusée : le cap GPS sera utilisé");
+        }).catch(function () { L.toast("Boussole indisponible : cap GPS utilisé"); });
+      } catch (e) { L.toast("Boussole indisponible"); }
+    });
+
+    /* ---------- mesures ---------- */
+    function majMesures() {
+      $("cdN").textContent = S.n;
+      if (S.alt === null) $("cdAlt").textContent = "—";
+      else $("cdAlt").textContent = Math.round(S.alt * (reg.unite === "mph" ? M2FT : 1));
+      var p = $("cdPrec");
+      if (S.acc === null) { $("cdAcc").textContent = "—"; p.textContent = "—"; p.className = "pill"; }
+      else {
+        $("cdAcc").textContent = Math.round(S.acc * (reg.unite === "mph" ? M2FT : 1));
+        if (S.acc <= 15) { p.textContent = "Bonne"; p.className = "pill pill--ok"; }
+        else if (S.acc <= 40) { p.textContent = "Moyenne"; p.className = "pill pill--warn"; }
+        else { p.textContent = "Faible"; p.className = "pill pill--danger"; }
+      }
+    }
+
+    /* ---------- trajet ---------- */
+    function haversine(a1, o1, a2, o2) {
+      var R = 6371000, r = Math.PI / 180, dA = (a2 - a1) * r, dO = (o2 - o1) * r;
+      var x = Math.sin(dA / 2) * Math.sin(dA / 2) + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin(dO / 2) * Math.sin(dO / 2);
+      return 2 * R * Math.asin(Math.sqrt(x));
+    }
+    function majTrajet() {
+      $("cdChrono").textContent = fmtHMS(tr.chrono);
+      $("cdDist").textContent = fmtDist(tr.dist);
+      var moy = tr.chrono > 2000 ? (tr.dist / 1000) / (tr.chrono / 3600000) : 0;
+      $("cdMoy").textContent = fmtV(moy);
+      $("cdMax").textContent = fmtV(tr.vmax);
+      $("cdArret").textContent = fmtMS(tr.arret);
+      var e = $("cdChronoEtat");
+      e.textContent = tr.actif ? "En cours" : (tr.chrono > 0 ? "En pause" : "Arrêté"); e.className = "pill" + (tr.actif ? " pill--ok" : "");
+      $("cdStart").textContent = tr.actif ? "Pause" : (tr.chrono > 0 ? "Reprendre" : "Démarrer");
+      S.moy = moy;
+    }
+    function demarrerTrajet() {
+      if (tr.actif) return;
+      if (!tr.debut || tr.chrono === 0) { tr.debut = Date.now(); tr.depass = 0; tr.demo = !!S.demo; }
+      tr.actif = true; S.tickT = Date.now(); S.prev = null; sauveTrajet(); majTrajet();
+    }
+    function pauseTrajet() { tr.actif = false; S.tickT = Date.now(); sauveTrajet(); majTrajet(); }
+    /* termine le trajet : l'enregistre s'il dépasse 100 m, puis remet à zéro */
+    function arreterTrajet() {
+      var ok = tr.dist > 100;
+      if (ok) {
+        var moy = tr.chrono > 2000 ? (tr.dist / 1000) / (tr.chrono / 3600000) : 0;
+        TRAJETS.unshift({ debut: tr.debut || (Date.now() - tr.chrono), duree: Math.round(tr.chrono), dist: Math.round(tr.dist), moy: Math.round(moy * 10) / 10, vmax: Math.round(tr.vmax * 10) / 10, depass: tr.depass || 0, demo: !!(tr.demo || S.demo) });
+        TRAJETS = TRAJETS.slice(0, 60); sauveTrajets();
+      }
+      tr.actif = false; tr.chrono = 0; tr.dist = 0; tr.vmax = 0; tr.arret = 0; tr.debut = 0; tr.depass = 0; tr.demo = false; S.prev = null; sauveTrajet(); majTrajet(); majTrajets();
+      return ok;
+    }
+    $("cdStart").addEventListener("click", function () { tap(); if (tr.actif) pauseTrajet(); else demarrerTrajet(); });
+    $("cdReset").addEventListener("click", function () { tap(); L.toast(arreterTrajet() ? "Trajet enregistré dans l'historique" : "Trajet remis à zéro"); });
+
+    /* ---------- historique des trajets ---------- */
+    function nomJour(ts) {
+      var d = new Date(ts), t = new Date(), h = pad(d.getHours()) + ":" + pad(d.getMinutes());
+      var j0 = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime(), dj = Math.round((j0 - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
+      if (dj === 0) return "Aujourd'hui, " + h; if (dj === 1) return "Hier, " + h;
+      var j = d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+      return j.charAt(0).toUpperCase() + j.slice(1) + ", " + h;
+    }
+    function fmtDuree2(ms) { var m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? h + " h " + pad(m % 60) : (m < 1 ? "< 1" : m) + " min"; }
+    function totaux(depuis) { var d = 0, n = 0; TRAJETS.forEach(function (t) { if (t.debut >= depuis) { d += t.dist; n++; } }); return { d: d, n: n }; }
+    function majTrajets() {
+      var t0 = new Date(); t0.setHours(0, 0, 0, 0);
+      var sem = new Date(t0.getTime() - ((t0.getDay() + 6) % 7) * 86400000);
+      var a = totaux(t0.getTime()), b = totaux(sem.getTime()), c = totaux(0), du = reg.unite === "mph" ? "mi" : "km";
+      function stat(lib, o) { return '<div class="stat"><span>' + lib + '</span><b>' + fmtDist(o.d) + '<small>' + du + '</small></b><small>' + o.n + (o.n > 1 ? " trajets" : " trajet") + '</small></div>'; }
+      $("cdTot").innerHTML = stat("Aujourd'hui", a) + stat("Semaine", b) + stat("Total", c);
+      var vide = !TRAJETS.length;
+      $("cdExport").disabled = vide; $("cdEfface").disabled = vide;
+      if (vide) { $("cdConf").hidden = true; }
+      if (vide) {
+        $("cdListe").innerHTML = '<section class="card cd-vide" style="grid-column:1/-1"><svg class="ico" aria-hidden="true"><use href="#i-route"/></svg><h2>Aucun trajet enregistré</h2><p>Démarrez un trajet : il sera enregistré ici automatiquement à l\'arrêt, s\'il dépasse 100 m.</p><button class="btn" id="cdVersConduite" type="button">Aller à la conduite</button></section>';
+        $("cdVersConduite").addEventListener("click", function () { tap(); montreVue("conduite"); });
+        return;
+      }
+      var h = "";
+      TRAJETS.forEach(function (t) {
+        var n = t.depass || 0;
+        h += '<article class="card cd-trip"><div class="cd-trip__tete"><span class="cd-trip__date">' + nomJour(t.debut) + '</span><span class="cd-trip__dist">' + fmtDist(t.dist) + '<small>' + du + '</small></span></div>' +
+          '<div class="cd-trip__ligne"><span class="pill">' + fmtDuree2(t.duree) + '</span><span class="pill">Moy. ' + fmtV(t.moy) + ' ' + uv() + '</span><span class="pill">Max ' + fmtV(t.vmax) + ' ' + uv() + '</span>' +
+          '<span class="pill ' + (n ? "pill--warn" : "pill--ok") + '">' + (n ? n + (n > 1 ? " dépassements" : " dépassement") : "Aucun dépassement") + '</span>' + (t.demo ? '<span class="pill pill--info">Démo</span>' : "") + '</div></article>';
+      });
+      $("cdListe").innerHTML = h;
+    }
+    function csv() {
+      var l = ["Début;Durée (s);Distance (km);Vitesse moyenne (km/h);Vitesse max (km/h);Dépassements de limite"];
+      function n1(v, k) { return (Math.round(v * k) / k).toString().replace(".", ","); }
+      TRAJETS.forEach(function (t) {
+        var d = new Date(t.debut);
+        l.push([d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()), Math.round(t.duree / 1000), n1(t.dist / 1000, 100), n1(t.moy, 10), n1(t.vmax, 10), t.depass || 0].join(";"));
+      });
+      return "\ufeff" + l.join("\r\n") + "\r\n";
+    }
+    $("cdExport").addEventListener("click", function () {
+      tap(); if (!TRAJETS.length) return;
+      try {
+        var u = URL.createObjectURL(new Blob([csv()], { type: "text/csv;charset=utf-8" })), a = document.createElement("a");
+        a.href = u; a.download = "lanceur-trajets-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(u); }, 2000); L.toast("Export CSV téléchargé");
+      } catch (e) { L.toast("Export impossible sur cet appareil"); }
+    });
+    $("cdEfface").addEventListener("click", function () { tap(); $("cdConf").hidden = false; });
+    $("cdEffNon").addEventListener("click", function () { tap(); $("cdConf").hidden = true; });
+    $("cdEffOui").addEventListener("click", function () { tap(); TRAJETS = []; sauveTrajets(); $("cdConf").hidden = true; majTrajets(); L.toast("Historique effacé"); });
+    function montreVue(v) {
+      var tj = v === "trajets";
+      $("cdVueTrajets").hidden = !tj; $("cdVueConduite").hidden = tj; $("cdPied").hidden = tj;
+      Array.prototype.forEach.call(document.querySelectorAll("[data-vue]"), function (b) { pr(b, b.getAttribute("data-vue") === v); });
+      if (tj) majTrajets();
+      try { window.scrollTo(0, 0); var m = document.querySelector(".main"); if (m) m.scrollTop = 0; } catch (e) {}
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("[data-vue]"), function (b) {
+      b.addEventListener("click", function () { tap(); montreVue(b.getAttribute("data-vue")); });
+    });
+
+    /* ---------- commandes vocales ---------- */
+    if (L.commande) {
+      L.commande(/^limite (?:de )?(?:vitesse )?(?:a )?(\d{2,3})(?: ?km ?h| kilometres? heure| mph)?$/, function (m) {
+        var d = clamp(+m[1], 5, 200); reg.limite = Math.round(d / fv()); sauveReg(); majLimite(); majVitesse(); L.toast("Limite : " + fmtV(reg.limite) + " " + uv());
+      }, "« Limite 90 »");
+      L.commande(/^(?:demarre|demarrer|lance|lancer|commence|commencer) (?:le |mon )?trajet$/, function () { demarrerTrajet(); L.toast("Trajet démarré"); }, "« Démarre le trajet »");
+      L.commande(/^(?:arrete|arreter|termine|terminer|stoppe|stop) (?:le |mon )?trajet$/, function () {
+        if (!tr.actif && tr.chrono === 0) { L.toast("Aucun trajet en cours"); return; }
+        L.toast(arreterTrajet() ? "Trajet enregistré dans l'historique" : "Trajet arrêté (moins de 100 m : non enregistré)");
+      }, "« Arrête le trajet »");
+      L.commande(/^(?:vitesse en grand|vitesse plein ecran|(?:affiche |mets )?(?:la )?vitesse en plein ecran|plein ecran)$/, function () { montreVue("conduite"); pleinOuvre(true); }, "« Vitesse en grand »");
+      L.commande(/^(?:quelle est ma vitesse|ma vitesse|a quelle vitesse (?:je roule|roule je))$/, function () {
+        if (!S.ts && !S.demo) { if (L.dire) L.dire("Je n'ai pas encore de signal GPS."); return; }
+        var v = fmtV(S.v); if (L.dire) L.dire("Vous roulez à " + v + (reg.unite === "mph" ? " miles par heure." : " kilomètres par heure."));
+      }, "« Quelle est ma vitesse »");
+    }
+
+    /* ---------- pause ---------- */
+    function majPause() {
+      var seuil = reg.pause * 60000, c = tr.conduite;
+      var min = Math.floor(c / 60000);
+      $("cdPauseTxt").textContent = "Temps de conduite : " + (min >= 60 ? Math.floor(min / 60) + " h " + pad(min % 60) : min + " min") + (seuil ? " sur " + fmtDuree(reg.pause) : "");
+      var f = seuil ? clamp(c / seuil, 0, 1) : 0;
+      $("cdBarreI").style.width = (f * 100) + "%"; $("cdBarre").classList.toggle("plein", f >= 1);
+      var on = seuil > 0 && c >= seuil;
+      $("cdBan").classList.toggle("on", on);
+      if (on && !S.pauseBeep) { S.pauseBeep = true; bip("pause"); } else if (!on) S.pauseBeep = false;
+      if (on) $("cdBanTxt").textContent = "Vous conduisez depuis " + (min >= 60 ? Math.floor(min / 60) + " h " + pad(min % 60) : min + " min") + ". Une pause améliore votre vigilance.";
+    }
+    $("cdBanOk").addEventListener("click", function () { tap(); tr.conduite = 0; sauveTrajet(); majPause(); L.toast("Bonne pause !"); });
+
+    /* ---------- arrivée ---------- */
+    function majEta() {
+      var duree = null;
+      var d = parseFloat(eta.dist), v = parseFloat(eta.vit), h = parseFloat(eta.h) || 0, m = parseFloat(eta.m) || 0;
+      if (eta.mode === "vitesse") { if (d > 0 && v > 0) duree = d / v * 60; }
+      else { if (h > 0 || m > 0) duree = h * 60 + m; }
+      if (duree === null) { $("cdEtaHeure").textContent = "--:--"; $("cdEtaDuree").textContent = eta.mode === "vitesse" ? "Saisissez une distance et une vitesse." : "Saisissez la durée restante."; return; }
+      var t = new Date(Date.now() + duree * 60000);
+      var jours = Math.floor((t - new Date(new Date().setHours(0, 0, 0, 0))) / 86400000);
+      $("cdEtaHeure").textContent = pad(t.getHours()) + ":" + pad(t.getMinutes());
+      $("cdEtaDuree").textContent = "Dans " + fmtDuree(duree) + (jours > 0 ? " (+" + jours + " j)" : "");
+    }
+    function majEtaUI() {
+      Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"), function (b) { pr(b, b.getAttribute("data-mode") === eta.mode); });
+      var vit = eta.mode === "vitesse";
+      $("cdLabDist").hidden = !vit; $("cdLabVit").hidden = !vit; $("cdEtaMoy").hidden = !vit; $("cdLabH").hidden = vit; $("cdLabM").hidden = vit;
+      $("cdEtaDist").value = eta.dist; $("cdEtaVit").value = eta.vit; $("cdEtaH").value = eta.h; $("cdEtaM").value = eta.m;
+      majEta();
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"), function (b) {
+      b.addEventListener("click", function () { tap(); eta.mode = b.getAttribute("data-mode"); sauveEta(); majEtaUI(); });
+    });
+    [["cdEtaDist", "dist"], ["cdEtaVit", "vit"], ["cdEtaH", "h"], ["cdEtaM", "m"]].forEach(function (p) {
+      $(p[0]).addEventListener("input", function () { eta[p[1]] = $(p[0]).value; sauveEta(); majEta(); });
+    });
+    $("cdEtaMoy").addEventListener("click", function () {
+      tap();
+      var m = S.moy || 0;
+      if (m < 1) { L.toast("Pas encore de vitesse moyenne : démarrez le trajet"); return; }
+      eta.vit = String(Math.round(m)); sauveEta(); majEtaUI();
+    });
+
+    /* ---------- état garé ---------- */
+    function majGare(now) {
+      var lent = S.v < 3;
+      if (!lent) S.slowSince = 0; else if (!S.slowSince) S.slowSince = now;
+      var g = lent && S.slowSince && now - S.slowSince >= 10000;
+      var att = !S.ts && !S.demo; /* aucune position reçue : ne pas prétendre être en route ou garé */
+      if (att) g = false;
+      S.gare = g;
+      var tx = att ? "Attente GPS" : (g ? "Garé" : "En route"), cl = "pill" + (att ? " pill--warn" : (g ? "" : " pill--ok"));
+      $("cdGare").textContent = tx; $("cdGare").className = cl;
+      $("cdEtatTxt").textContent = tx; $("cdBadgeEtat").className = cl;
+    }
+
+    /* ---------- réception d'une position (GPS ou démo) ---------- */
+    function nouvellePosition(p) {
+      var now = p.ts || Date.now();
+      var v = p.vitesse; /* m/s ou null */
+      if ((v === null || v === undefined || isNaN(v)) && S.lat !== null && now - S.ts < 500) return; /* doublon / fixes trop rapprochés : vitesse dérivée peu fiable */
+      if ((v === null || v === undefined || isNaN(v)) && S.lat !== null && now > S.ts) {
+        v = haversine(S.lat, S.lon, p.lat, p.lon) / ((now - S.ts) / 1000);
+        if (p.acc && v < p.acc * 0.15) v = 0;
+      }
+      v = Math.max(0, v || 0);
+      var kmh = v * 3.6;
+      /* distance (ignore le bruit) */
+      if (tr.actif) {
+        if (S.prev) {
+          var d = haversine(S.prev.lat, S.prev.lon, p.lat, p.lon);
+          var seuil = clamp((p.acc || 5), 3, 30) * 0.5;
+          if (d >= seuil && d < 400) { tr.dist += d; S.prev = { lat: p.lat, lon: p.lon }; }
+        } else S.prev = { lat: p.lat, lon: p.lon };
+        if (kmh > tr.vmax && kmh < 300) tr.vmax = kmh;
+      }
+      S.lat = p.lat; S.lon = p.lon; S.ts = now; S.v = kmh;
+      if (p.alt !== null && p.alt !== undefined && !isNaN(p.alt)) S.alt = p.alt;
+      S.acc = (p.acc === null || p.acc === undefined) ? null : p.acc;
+      if (p.cap !== null && p.cap !== undefined && !isNaN(p.cap) && (kmh > 3 || p.demo)) S.capGps = (p.cap + 360) % 360;
+      S.n++;
+      majVitesse(); majMesures(); majGare(Date.now());
+    }
+
+    /* ---------- boucle 250 ms : chrono, arrêt, conduite, alertes ---------- */
+    S.tickT = Date.now();
+    var dernSauve = Date.now(), dernAff = 0;
+    setInterval(function () {
+      var now = Date.now(), dt = Math.min(now - S.tickT, 2000); S.tickT = now;
+      if (tr.actif) { tr.chrono += dt; if (S.v < 3) tr.arret += dt; }
+      if (S.v > 5) tr.conduite += dt;
+      /* vitesse périmée : le GPS ne répond plus */
+      if (!S.demo && S.ts && now - S.ts > 8000 && S.v > 0) { S.v = 0; majVitesse(); }
+      majGare(now);
+      if (S.depasse) {
+        if (now - S.lastVib > 3000) { S.lastVib = now; vibre(); }
+      }
+      if (now - dernAff > 500) { dernAff = now; majTrajet(); majPause(); majEta(); }
+      if (now - dernSauve > 5000) { dernSauve = now; sauveTrajet(); }
+    }, 250);
+    function sauveTout() { sauveTrajet(); sauveReg(); sauveEta(); }
+    document.addEventListener("visibilitychange", function () { if (document.hidden) sauveTout(); });
+    window.addEventListener("pagehide", sauveTout);
+
+    /* ---------- GPS ---------- */
+    function sous(t) { $("cdSous").textContent = t; }
+    function gpsOk(pos) {
+      try {
+        var c = pos.coords;
+        if (S.demo) { if (S.demoForce) return; arretDemo(); L.toast("Signal GPS trouvé : mode démo arrêté"); }
+        S.gpsOk = true;
+        sous("GPS actif · données en direct"); $("cdMsgGps").textContent = "Signal GPS reçu.";
+        nouvellePosition({ lat: c.latitude, lon: c.longitude, vitesse: c.speed, cap: c.heading, alt: c.altitude, acc: c.accuracy, ts: pos.timestamp || Date.now() });
+      } catch (e) {}
+    }
+    function gpsErr(err) {
+      var code = err && err.code, msg;
+      if (code === 1) msg = "Localisation refusée : autorisez-la dans les réglages du navigateur.";
+      else if (code === 2) msg = "Position indisponible : vérifiez que le GPS est activé.";
+      else msg = "Le GPS met du temps à répondre…";
+      $("cdMsgGps").textContent = msg;
+      /* perte de signal passagère (tunnel…) : on ne bascule pas en démo si un fix récent existe */
+      if (S.gpsOk && S.ts && Date.now() - S.ts < 30000) return;
+      if (code === 1 || code === 2) demarreDemo(false, msg);
+    }
+    var gpsTimer = null;
+    function demarreGps() {
+      if (!("geolocation" in navigator) || !navigator.geolocation) { demarreDemo(false, "Géolocalisation indisponible sur cet appareil."); $("cdMsgGps").textContent = "Géolocalisation indisponible."; return; }
+      try {
+        if (S.watch !== null) navigator.geolocation.clearWatch(S.watch);
+        S.watch = navigator.geolocation.watchPosition(gpsOk, gpsErr, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
+      } catch (e) { demarreDemo(false, "Géolocalisation bloquée."); return; }
+      clearTimeout(gpsTimer);
+      gpsTimer = setTimeout(function () { if (!S.gpsOk && !S.demo) demarreDemo(false, "Pas de signal GPS pour l'instant."); }, 3000);
+    }
+
+    /* ---------- mode démo ---------- */
+    var D = null, demoTimer = null;
+    function demarreDemo(force, raison) {
+      if (S.demo) { if (force) S.demoForce = true; return; }
+      S.demo = true; S.demoForce = !!force; S.gpsOk = false;
+      S.prev = null; S.lat = null;
+      D = { v: 58, cible: 90, prochain: 12, t: 0, cap: 70, lat: 48.8566, lon: 2.3522, alt: 120, step: 0 };
+      S.capGps = D.cap; S.capAff = D.cap; S.alt = D.alt; S.acc = 6;
+      document.body.classList.add("cd-en-demo");
+      $("cdBtnDemo").textContent = "Quitter la démo";
+      sous((raison ? raison + " " : "") + "Trajet simulé : données fictives.");
+      if (!tr.actif && tr.chrono === 0) demarrerTrajet();
+      demoPas(); demoTimer = setInterval(demoPas, 1000);
+    }
+    function arretDemo() {
+      S.demo = false; S.demoForce = false; clearInterval(demoTimer); demoTimer = null; D = null;
+      document.body.classList.remove("cd-en-demo");
+      $("cdBtnDemo").textContent = "Mode démo";
+      S.prev = null; S.lat = null; S.v = 0; S.capGps = null; S.acc = null; S.alt = null; majVitesse(); majMesures();
+    }
+    function demoPas() {
+      if (!D) return;
+      D.t++; D.prochain--;
+      if (D.prochain <= 0) {
+        var choix = [0, 30, 50, 70, 90, 110, 130, 130, 100, 50];
+        var n; do { n = choix[Math.floor(Math.random() * choix.length)]; } while (n === D.cible);
+        D.cible = n; D.prochain = 9 + Math.floor(Math.random() * 10);
+      }
+      var dv = D.cible - D.v;
+      D.v += clamp(dv, -5, 3.2);
+      D.v = Math.max(0, D.v + (D.v > 5 ? (Math.random() - 0.5) * 1.2 : 0));
+      D.cap = (D.cap + Math.sin(D.t / 14) * 3 + (Math.random() - 0.5) * 1.5 + 360) % 360;
+      var ms = D.v / 3.6, r = Math.PI / 180;
+      D.lat += ms * Math.cos(D.cap * r) / 111320;
+      D.lon += ms * Math.sin(D.cap * r) / (111320 * Math.cos(D.lat * r));
+      D.alt = 120 + 38 * Math.sin(D.t / 25) + 12 * Math.sin(D.t / 7);
+      nouvellePosition({ lat: D.lat, lon: D.lon, vitesse: ms, cap: D.cap, alt: D.alt, acc: 5 + Math.random() * 3, ts: Date.now(), demo: true });
+    }
+    $("cdBtnDemo").addEventListener("click", function () {
+      tap();
+      if (S.demo) { arretDemo(); demarreGps(); sous("Recherche du signal GPS…"); }
+      else demarreDemo(true, "");
+    });
+    $("cdBtnGps").addEventListener("click", function () {
+      tap();
+      if (S.demo) arretDemo();
+      S.gpsOk = false; sous("Recherche du signal GPS…"); $("cdMsgGps").textContent = "Nouvelle tentative…"; demarreGps();
+    });
+
+    /* ---------- départ ---------- */
+    S.pauseBeep = reg.pause > 0 && tr.conduite >= reg.pause * 60000;
+    bâtirRapides(); majReglagesUI(); majEtaUI(); majTrajet(); majTrajets();
+    if (location.hash === "#trajets") montreVue("trajets"); majPause(); majVitesse(); majMesures();
+    S.capAff = 0;
+    requestAnimationFrame(boucleCap);
+    demarreGps();
+  }
+})();
+</script>
+</body>
+</html>

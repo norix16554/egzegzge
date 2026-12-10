@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jeux · Lanceur Voiture</title>
+<link rel="stylesheet" href="shared.css">
+<script src="shared.js" defer></script>
+<style>
+/* ===== Page Jeux « Cap » : grands carrés d'appli colorés, vue de jeu plein cadre (classes jx-) ===== */
+:root { --cx: #ff5c93; --co: #3fd8ff; --jx-ink: #10131a; }
+:root[data-theme="clair"] { --cx: #d41f63; --co: #0a7fa8; }
+.jx-vue, .jx-tuile { --ic: var(--a); }
+:root[data-theme="clair"] .jx-vue { --ic: color-mix(in srgb, var(--a) 62%, #000); }
+body.jx-ouvert { overflow: hidden; }
+.jx-doux { color: var(--text-2); font-weight: 500; }
+.jx-rang { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* --- bandeau « Réservé aux passagers » --- */
+.jx-bandeau .alert__txt span { display: block; margin-top: 2px; }
+.jx-pass { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 16px 6px 12px; border-radius: 999px; flex: 0 0 auto; align-self: flex-start;
+  background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); color: var(--text); font-weight: 600; font-size: 15px; line-height: 1.2; margin-top: 2px; }
+.jx-pass-c { display: none; }
+.jx-pass svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--warn); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* --- menu : grille de grands carrés d'appli --- */
+.jx-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+@media (max-width: 1099px) { .jx-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .jx-menu { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+.jx-tuile { --c: #888; display: flex; align-items: center; gap: 16px; width: 100%; min-width: 0; min-height: 112px; padding: 14px 16px 14px 14px; text-align: left; cursor: pointer; color: var(--text);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 88%, var(--bg))); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow);
+  transition: transform .08s ease, background .1s ease; }
+.jx-tuile:active, .jx-tuile.is-pressed { transform: scale(.97); background: var(--surface-3); }
+.jx-ico { flex: none; width: 84px; height: 84px; border-radius: 27%; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--c) 78%, #fff) 0%, var(--c) 52%, color-mix(in srgb, var(--c) 82%, #000) 100%); box-shadow: var(--shadow-tile); }
+.jx-tuile.sombre .jx-ico { color: #2b1c00; }
+.jx-art { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.jx-art text { font-family: var(--font-display); font-weight: 700; fill: currentColor; stroke: none; text-anchor: middle; }
+.jx-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.jx-nom { font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1.15; overflow-wrap: anywhere; }
+.jx-sous { color: var(--text-2); font-size: 15px; font-weight: 500; line-height: 1.25; }
+.jx-aff { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-width: 0; font-size: 15px; font-weight: 600; color: var(--text-2); line-height: 1.2; }
+.jx-aff::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.jx-aff.off::before { background: var(--text-3); }
+.jx-al { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jx-av { font-family: var(--font-display); font-weight: 700; font-size: 17px; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .jx-vue { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }  .jx-ico { width: 72px; height: 72px; } .jx-tuile { min-height: 100px; gap: 14px; } .jx-nom { font-size: 21px; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .jx-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .jx-tuile { min-height: 0; padding: 10px 12px 10px 10px; gap: 12px; }
+  .jx-ico { width: 64px; height: 64px; } .jx-sous { display: none; } .jx-nom { font-size: 20px; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 900px) { .jx-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* --- vue de jeu : à côté du rail (ou au-dessus de la barre basse) --- */
+.jx-vue { --a: #4b86ff; position: fixed; top: 0; right: 0; left: var(--rail); bottom: 0; z-index: 4;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: radial-gradient(900px 600px at 8% -5%, var(--bg-glow-a), transparent 62%), radial-gradient(800px 560px at 100% 105%, var(--bg-glow-b), transparent 60%), var(--bg);
+  padding: max(16px, env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) 14px var(--pad); animation: jx-entre .16s ease; }
+@media (max-width: 899px), (max-height: 520px) { .jx-vue { left: 0; bottom: calc(var(--bar) + env(safe-area-inset-bottom)); padding-left: max(var(--pad), env(safe-area-inset-left)); } }
+.jx-vue[hidden] { display: none; }
+@keyframes jx-entre { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.jx-barre { flex: 0 0 auto; display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding-bottom: 12px; }
+.jx-retour { gap: 6px; padding: 0 22px 0 14px; }
+.jx-retour svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.jx-vtitre { margin: 0; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 3.2vw, 36px); line-height: 1.1; letter-spacing: -.01em; }
+.jx-vtitre::before { content: ""; flex: none; width: 14px; height: 34px; border-radius: 7px; background: var(--a); }
+.jx-stats { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+/* afficheurs de score */
+.jx-st { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-width: 84px; padding: 7px 16px 8px; border-radius: var(--r-m);
+  background: var(--surface-2); border: 1px solid var(--line); font-size: 15px; font-weight: 600; line-height: 1.1; color: var(--text-2); white-space: nowrap; }
+.jx-st b { font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--text); }
+.jx-st.bon b { color: var(--ok); } .jx-st.danger b { color: var(--danger); }
+@media (max-width: 520px) and (orientation: portrait) {
+  .jx-stats { flex: 1 0 100%; margin-left: 0; justify-content: stretch; flex-wrap: nowrap; gap: 6px; }
+  .jx-st { flex: 1 1 0; min-width: 0; padding: 6px 8px 7px; overflow: hidden; text-overflow: ellipsis; }
+  .jx-st b { font-size: 24px; }
+  .jx-vtitre { font-size: 28px; }
+  .jx-opt2 { display: none; }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  .jx-m3 .jx-cote { gap: 8px; padding: 10px; }
+  .jx-m3 .jx-cote > .jx-chips { display: contents; }
+  .jx-m3 .jx-cote .chip { flex: 0 1 auto; padding: 0 14px; font-size: 17px; }
+  .jx-m3 .jx-cote > .jx-info { flex: 1 1 100%; min-height: 0; }
+  .jx-m3 .jx-cote > .btn { flex: 1 1 0; min-width: 0; padding: 0 10px; font-size: 17px; line-height: 1.1; min-height: 56px; }
+  .jx-m3 #mraz { flex: .9 1 0; }
+}
+.jx-tag { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 700; font-size: 16px; color: var(--text); }
+.jx-tag.jx-qcat { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.jx-corps { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 10px 0 0; position: relative; }
+.jx-corps.jx-defile { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-right: 2px; }
+.jx-plat { flex: 1 1 0; min-height: 0; min-width: 0; container-type: size; display: grid; place-items: center; position: relative; touch-action: none; }
+.jx-plateau { width: min(100cqw, 100cqh); aspect-ratio: 1 / 1; justify-self: center; align-self: center; }
+
+/* panneau de commandes */
+.jx-cote { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; padding: 14px; border-radius: var(--r-l); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.jx-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.jx-vue .chip.actif { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+@media (orientation: landscape) {
+  .jx-corps.jx-ligne { flex-direction: row; align-items: stretch; gap: 18px; }
+  .jx-corps.jx-ligne .jx-cote { flex-direction: column; flex-wrap: nowrap; width: clamp(220px, 26vw, 290px); justify-content: flex-start; align-items: stretch; align-self: flex-start; max-height: 100%; overflow-y: auto; }
+  .jx-corps.jx-ligne .jx-cote .btn { width: 100%; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .jx-vue { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 8px; }
+  .jx-barre { padding-bottom: 8px; gap: 6px 10px; }
+  .jx-retour { padding: 0 18px 0 10px; font-size: 18px; }
+  .jx-vtitre { flex: 0 1 auto; font-size: 24px; } .jx-vtitre::before { height: 24px; width: 10px; }
+  .jx-st { flex-direction: row; align-items: baseline; gap: 8px; padding: 4px 12px; min-width: 0; font-size: 14px; } .jx-st b { font-size: 20px; }
+  .jx-pass-l { display: none; }
+  .jx-pass-c { display: flex; min-height: 36px; padding: 4px 12px 4px 8px; margin: 0; font-size: 15px; align-self: center; }
+  .jx-opt { display: none; }
+  .jx-corps { padding-top: 6px; gap: 8px; }
+  .jx-cote { padding: 8px; gap: 8px; border-radius: var(--r-m); }
+  .jx-corps.jx-ligne .jx-cote { flex-direction: row; flex-wrap: wrap; align-content: center; justify-content: center; gap: 8px; flex: 1 1 0; width: auto; min-width: 0; max-height: none; overflow: visible; }
+  .jx-corps.jx-ligne .jx-cote > .jx-chips { display: contents; }
+  .jx-corps.jx-ligne .jx-cote > .jx-info { flex: 1 1 100%; }
+  .jx-corps.jx-ligne .jx-cote > .jx-dpad { flex: 0 0 auto; }
+  .jx-corps.jx-snk .jx-cote > .jx-chips { display: flex; }
+  .jx-corps.jx-m3 .jx-cote { flex: 2.2 1 0; } .jx-corps.jx-snk .jx-cote { flex: 1.5 1 0; }
+  .jx-vue .jx-chips .chip { padding: 0 10px; flex: 0 1 auto; font-size: 17px; }
+  .jx-corps.jx-ligne .jx-cote { gap: 6px 6px; padding: 6px 8px; }
+  .jx-corps.jx-ligne .jx-cote > .btn { flex: 1 1 150px; width: auto; padding: 0 12px; font-size: 18px; min-height: 52px; }
+  .jx-vue .chip { min-height: 52px; }
+  .jx-info { min-height: 0; }
+}
+
+/* fin de partie */
+.jx-fin { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; padding: 10px; border-radius: var(--r-l); text-align: center;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); animation: jx-fade .15s ease; touch-action: manipulation; }
+@keyframes jx-fade { from { opacity: 0; } to { opacity: 1; } }
+.jx-fcard { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: min(100%, 540px); padding: clamp(18px, 3vw, 30px) clamp(20px, 4vw, 42px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow); animation: jx-saut .18s ease; }
+@keyframes jx-saut { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+.jx-ft { font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 6vw, 48px); line-height: 1.05; }
+.jx-fs { color: var(--text-2); font-size: clamp(16px, 2vw, 19px); font-weight: 500; line-height: 1.3; }
+.jx-fb { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.jx-fb .btn { min-height: 56px; }
+@media (max-height: 420px) { .jx-fin { padding: 4px; } .jx-fcard { gap: 4px; padding: 10px 20px; } .jx-ft { font-size: 26px; } .jx-fs { font-size: 15px; } .jx-fb { margin-top: 2px; } }
+
+/* confettis */
+.jx-conf { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 12; pointer-events: none; }
+.jx-conf i { position: absolute; width: 9px; height: 14px; border-radius: 2px; animation: jx-conf 1s cubic-bezier(.1,.7,.3,1) forwards; }
+@keyframes jx-conf { from { transform: translate(0,0) rotate(0); opacity: 1; } to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
+
+/* --- 2048 --- */
+.jx-b48 { position: relative; border-radius: 22px; background: var(--surface-3); border: 1px solid var(--line); container-type: inline-size; touch-action: none; }
+.jx-b48 > i { position: absolute; width: 22.5%; height: 22.5%; border-radius: 14%; background: var(--surface-2); }
+.jx-t { position: absolute; width: 22.5%; height: 22.5%; border-radius: 14%; display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 12cqw; color: var(--jx-ink);
+  transition: left .1s ease, top .1s ease; box-shadow: inset 0 -.9cqw 0 rgba(0,0,0,.16); font-variant-numeric: tabular-nums; }
+.jx-t.d3 { font-size: 10cqw; } .jx-t.d4 { font-size: 8.2cqw; } .jx-t.d5 { font-size: 6.6cqw; }
+.jx-t.nouv { animation: jx-nouv .15s .08s ease backwards; } .jx-t.pop { animation: jx-pop .15s ease; }
+@keyframes jx-nouv { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes jx-pop { 50% { transform: scale(1.14); } }
+
+/* --- snake --- */
+.jx-cv { display: block; border-radius: 22px; background: var(--surface-2); border: 2px solid var(--line); touch-action: none; }
+.jx-dpad { --k: clamp(56px, 9vmin, 76px); position: relative; display: grid; grid-template-columns: repeat(3, var(--k)); grid-template-rows: repeat(3, var(--k)); gap: 8px; justify-content: center; }
+.jx-dpad::before { content: ""; grid-column: 2; grid-row: 2; align-self: center; justify-self: center; width: 14px; height: 14px; border-radius: 50%; background: var(--a); }
+.jx-dpad button { border-radius: var(--r-m); border: 1px solid var(--line); background: var(--surface-3); color: var(--text); display: grid; place-items: center; cursor: pointer; padding: 0; touch-action: manipulation; transition: transform .08s ease, background .08s ease; }
+.jx-dpad button:active, .jx-dpad button.is-pressed { background: var(--accent); color: var(--accent-ink); transform: scale(.92); }
+.jx-dpad svg { width: 50%; height: 50%; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.jx-dpad .h { grid-column: 2; grid-row: 1; } .jx-dpad .g { grid-column: 1; grid-row: 2; } .jx-dpad .d { grid-column: 3; grid-row: 2; } .jx-dpad .b { grid-column: 2; grid-row: 3; }
+.jx-snk .jx-cote { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; gap: 8px 14px; }
+.jx-snk .jx-chips { grid-column: 1; grid-row: 1; flex-direction: column; flex-wrap: nowrap; }
+.jx-snk #pa { grid-column: 1; grid-row: 2; width: 100%; }
+.jx-snk .jx-dpad { grid-column: 2; grid-row: 1 / 3; }
+@media (orientation: landscape) and (min-height: 521px) {
+  .jx-corps.jx-snk .jx-cote { display: flex; flex-direction: column; }
+  .jx-snk .jx-chips { flex-direction: row; flex-wrap: wrap; }
+}
+@media (orientation: landscape) and (max-height: 520px) { .jx-corps.jx-snk .jx-cote { display: grid; width: auto; padding: 8px; } .jx-dpad { --k: 54px; gap: 5px; } }
+
+/* --- morpion --- */
+.jx-b3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 3.2%; padding: 3.2%; border-radius: 22px; background: var(--surface-3); border: 1px solid var(--line); }
+.jx-case { position: relative; border-radius: 18px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; padding: 0; display: grid; place-items: center; transition: background .1s, transform .08s; }
+.jx-case:active:not(:disabled), .jx-case.is-pressed:not(:disabled) { transform: scale(.94); background: var(--surface); }
+.jx-case:disabled { cursor: default; }
+.jx-case svg { width: 62%; height: 62%; overflow: visible; fill: none; stroke-linecap: round; stroke-width: 11; }
+.jx-case .mx { stroke: var(--cx); } .jx-case .mo { stroke: var(--co); }
+.jx-case svg path, .jx-case svg circle { stroke-dasharray: 100; stroke-dashoffset: 100; animation: jx-trace .18s ease forwards; }
+.jx-case svg path + path { animation-delay: .08s; }
+@keyframes jx-trace { to { stroke-dashoffset: 0; } }
+.jx-case.gagne { background: color-mix(in srgb, var(--ok) 28%, var(--surface-2)); border-color: var(--ok); animation: jx-pulse .3s ease 2; }
+@keyframes jx-pulse { 50% { transform: scale(1.05); } }
+.jx-info { font-family: var(--font-display); font-weight: 700; font-size: 20px; text-align: center; min-height: 26px; }
+.jx-tour { display: inline-flex; align-items: center; gap: 8px; }
+.jx-tour b { font-size: 28px; }
+.jx-mx { color: var(--cx); } .jx-mo { color: var(--co); }
+.jx-st.jx-mx, .jx-st.jx-mo { color: var(--text-2); }
+.jx-st.jx-mx b { color: var(--cx); } .jx-st.jx-mo b { color: var(--co); }
+
+/* --- mémoire --- */
+.jx-gm { display: grid; justify-content: center; align-content: center; gap: 10px; }
+.jx-carte { position: relative; padding: 0; border: 0; background: none; cursor: pointer; perspective: 600px; width: 100%; height: 100%; touch-action: manipulation; }
+.jx-ci { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .2s ease; }
+.jx-carte.ouv .jx-ci, .jx-carte.ok .jx-ci { transform: rotateY(180deg); }
+.jx-cd, .jx-cf { position: absolute; inset: 0; border-radius: 18px; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: grid; place-items: center; border: 1px solid var(--line); }
+.jx-cd { border: 0; color: #fff; background: linear-gradient(155deg, color-mix(in srgb, var(--a) 78%, #fff) 0%, var(--a) 52%, color-mix(in srgb, var(--a) 82%, #000) 100%); box-shadow: var(--shadow-tile); }
+.jx-cd svg { width: 34%; height: 34%; fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; opacity: .9; }
+.jx-cf { transform: rotateY(180deg); background: #151a21; border-color: #3a4552; }
+.jx-cf svg { width: 66%; height: 66%; }
+.jx-carte.ok .jx-cf { border-color: var(--ok); box-shadow: 0 0 0 4px var(--ok); }
+.jx-carte:active .jx-cd, .jx-carte.is-pressed .jx-cd { filter: brightness(1.15); }
+
+/* --- pierre feuille ciseaux --- */
+.jx-pfc { display: flex; flex-direction: column; gap: 14px; align-items: stretch; height: 100%; }
+.jx-arene { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 12px; border-radius: var(--r-l); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); position: relative; }
+.jx-cote-main { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.jx-main { width: clamp(64px, min(26vw, 26vh), 160px); aspect-ratio: 1; display: grid; place-items: center; border-radius: var(--r-m); background: var(--surface-2); border: 1px solid var(--line); color: var(--text); }
+.jx-main svg { width: 72%; height: 72%; fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.jx-main.secoue { animation: jx-secoue .25s ease-in-out 3; }
+.jx-main.gagnant { border-color: var(--ok); box-shadow: 0 0 0 4px var(--ok); animation: jx-pulse .3s ease; }
+.jx-main.perdant { opacity: .45; }
+@keyframes jx-secoue { 0%,100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-12px) rotate(5deg); } }
+.jx-vs { font-family: var(--font-display); font-weight: 700; font-size: 24px; color: var(--text-3); }
+.jx-who { font-family: var(--font-display); font-size: 17px; font-weight: 600; color: var(--text-2); }
+.jx-res { text-align: center; font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 3.4vw, 32px); min-height: 1.3em; line-height: 1.15; }
+.jx-res small { display: block; font-family: var(--font-text); font-size: 16px; font-weight: 500; color: var(--text-2); }
+.jx-choix { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.jx-ch { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 12px; min-height: 84px; min-width: 96px; flex: 1 1 96px; max-width: 170px; border-radius: var(--r-m); cursor: pointer; font: inherit; font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--text);
+  background: var(--surface-2); border: 1px solid var(--line); transition: transform .08s, background .08s; touch-action: manipulation; }
+.jx-ch:active:not(:disabled), .jx-ch.is-pressed:not(:disabled) { transform: scale(.95); background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+.jx-ch:disabled { opacity: .5; }
+.jx-ch svg { width: 44px; height: 44px; fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .jx-corps { overflow-y: auto; overflow-x: hidden; }
+  .jx-pfc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto auto 1fr; gap: 8px 14px; height: 100%; min-height: 0; }
+  .jx-pfc > #pm { grid-column: 2; grid-row: 1; justify-content: flex-start; } .jx-pfc > .jx-arene { grid-column: 1; grid-row: 1 / span 3; min-height: 0; padding: 8px; }
+  .jx-pfc > .jx-res { grid-column: 2; grid-row: 2; font-size: 20px; text-align: left; } .jx-res small { display: none; }
+  .jx-pfc > .jx-choix { grid-column: 2; grid-row: 3; align-content: start; gap: 8px; justify-content: flex-start; }
+  .jx-ch { min-height: 56px; padding: 4px 6px; min-width: 0; flex: 1 1 88px; max-width: 120px; gap: 2px; font-size: 15px; } .jx-ch svg { width: 26px; height: 26px; }
+  .jx-main { width: clamp(54px, 22vh, 90px); }
+  .jx-retour { padding: 0 14px 0 8px; }
+}
+
+/* --- quiz --- */
+.jx-qz { display: flex; flex-direction: column; gap: 14px; max-width: 980px; width: 100%; margin: 0 auto; }
+.jx-qh { display: flex; align-items: center; gap: 12px; }
+.jx-prog { font-family: var(--font-display); font-weight: 600; font-size: 17px; color: var(--text-2); white-space: nowrap; }
+.jx-chrono { position: relative; flex: 1; height: 16px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.jx-chrono i { display: block; height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--ok), var(--warn) 60%, var(--danger)); background-size: 300% 100%; transform-origin: left; }
+.jx-sec { font-family: var(--font-display); font-weight: 700; font-size: 30px; line-height: 1; min-width: 2.2ch; text-align: right; font-variant-numeric: tabular-nums; }
+.jx-qcat { align-self: flex-start; }
+.jx-qq { margin: 0; padding: 16px 20px; border-radius: var(--r-l); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-family: var(--font-display); font-weight: 600; font-size: clamp(21px, 3.2vw, 32px); line-height: 1.2; }
+.jx-reps { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 700px) { .jx-reps { grid-template-columns: 1fr 1fr; } }
+.jx-rep { display: flex; align-items: center; gap: 14px; text-align: left; padding: 10px 16px 10px 12px; min-height: 64px; border-radius: var(--r-m); cursor: pointer; font: inherit; font-weight: 700; font-size: clamp(17px, 2vw, 21px); line-height: 1.2; color: var(--text);
+  background: var(--surface-2); border: 2px solid var(--line); transition: transform .08s, background .12s, border-color .12s; touch-action: manipulation; }
+.jx-rep:active:not(:disabled), .jx-rep.is-pressed:not(:disabled) { transform: scale(.97); background: var(--surface-3); }
+.jx-rep span { flex: 1 1 auto; min-width: 0; }
+.jx-rep i { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font-style: normal; font-family: var(--font-display); font-weight: 700; font-size: 22px; background: var(--accent-soft); color: var(--accent); }
+.jx-rep.bon { background: var(--ok-soft); border-color: var(--ok); }
+.jx-rep.mauvais { background: var(--danger-soft); border-color: var(--danger); animation: jx-tremble .2s; }
+.jx-rep.bon::after, .jx-rep.mauvais::after { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 18px/1 var(--font-text); color: #08120c; }
+.jx-rep.bon::after { content: "\2713"; background: var(--ok); }
+.jx-rep.mauvais::after { content: "\2715"; background: var(--danger); color: #fff; }
+.jx-rep:disabled:not(.bon):not(.mauvais) { opacity: .5; }
+@keyframes jx-tremble { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.jx-expl { padding: 14px 18px; border-radius: var(--r-m); background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--a); font-size: 17px; line-height: 1.4; animation: jx-saut .15s; }
+.jx-expl b { display: block; margin-bottom: 2px; font-family: var(--font-display); font-size: 21px; }
+@media (max-height: 520px) and (orientation: landscape) { .jx-qz { gap: 8px; } .jx-qq { font-size: 19px; padding: 8px 14px; } .jx-reps { grid-template-columns: 1fr 1fr; gap: 6px; } .jx-rep { min-height: 56px; padding: 6px 10px; font-size: 16px; } .jx-rep i { width: 32px; height: 32px; font-size: 20px; } .jx-expl { font-size: 15px; padding: 8px 12px; } }
+.jx-setup { display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; max-width: 760px; margin: auto; padding: 4px; }
+.jx-setup { min-height: 100%; }
+.jx-setup #qgo { position: sticky; bottom: 4px; z-index: 2; margin-top: auto; flex: 0 0 auto; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .jx-setup { gap: 8px; }
+  .jx-setup h3 { font-size: 24px; }
+  .jx-qs h3, .jx-qs > .jx-fs { display: none; }
+  .jx-setup .jx-chips { flex: 0 0 auto; }
+  .jx-setup #qc, .jx-setup #qn { flex-wrap: nowrap; overflow-x: auto; justify-content: safe center; max-width: 100%; scrollbar-width: none; }
+  .jx-setup #qc .chip, .jx-setup #qn .chip { flex: 0 0 auto; }
+}
+.jx-setup h3 { margin: 0; font-family: var(--font-display); font-size: clamp(28px, 4vw, 40px); font-weight: 700; line-height: 1.1; }
+.jx-score { font-family: var(--font-display); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
+
+/* --- pendu --- */
+.jx-pd-plat { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; position: relative; }
+.jx-gib { flex: 1 1 0; min-height: 0; width: 100%; max-width: 340px; max-height: 340px; }
+.jx-gib svg { width: 100%; height: 100%; fill: none; stroke: var(--text-2); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.jx-gib .p { opacity: .22; transition: opacity .15s; } .jx-gib .p.on { opacity: 1; }
+.jx-gib .pers { stroke: var(--ic); }
+.jx-mot { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.jx-lt { display: grid; place-items: center; width: var(--lw, 34px); height: calc(var(--lw, 34px) * 1.25); border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); border-bottom: 4px solid var(--text-3);
+  font-family: var(--font-display); font-weight: 700; font-size: calc(var(--lw, 34px) * .68); line-height: 1; }
+.jx-lt.r { border-bottom-color: var(--ok); animation: jx-nouv .15s ease; }
+.jx-lt.perdu { color: var(--danger); border-bottom-color: var(--danger); }
+.jx-clav { width: 100%; }
+.jx-rg { --kc: 10; display: grid; grid-template-columns: repeat(var(--kc), minmax(0, 1fr)); gap: 6px; width: 100%; max-width: 760px; margin: 0 auto; }
+.jx-k { min-width: 0; height: clamp(56px, 8vh, 64px); border-radius: 14px; border: 1px solid var(--line); background: var(--surface-3); color: var(--text); font-family: var(--font-display); font-weight: 700; font-size: 23px; cursor: pointer; padding: 0; touch-action: manipulation; transition: transform .08s, background .08s; }
+.jx-k:active:not(:disabled), .jx-k.is-pressed:not(:disabled) { transform: scale(.92); background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+.jx-k.bon { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.jx-k.mauvais { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); opacity: .6; }
+.jx-k:disabled { cursor: default; }
+.jx-pdb { flex: 0 0 auto; }
+@media (orientation: landscape) { .jx-corps.jx-ligne .jx-cote .jx-rang > .btn { width: auto; flex: 1 1 0; min-width: 0; padding: 0 12px; } }
+/* portrait étroit : 7 touches par rangée (>= 44 px de large, 52+ de haut) */
+@media (max-width: 520px) and (orientation: portrait) { .jx-rg { --kc: 7; gap: 5px; } .jx-k { height: 54px; } .jx-cote.jx-clav { padding: 10px 8px; } .jx-pdb .btn { flex: 1 1 0; min-width: 0; padding: 0 12px; } }
+@media (orientation: landscape) { .jx-corps.jx-pdw .jx-cote.jx-clav { width: 54%; flex: 0 0 auto; justify-content: center; align-items: center; } .jx-pdw .jx-pd-plat { flex: 1 1 0; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  .jx-corps.jx-pdw .jx-cote.jx-clav { width: 62%; justify-content: center; align-self: stretch; max-height: none; overflow: visible; padding: 8px; }
+  .jx-rg { --kc: 9; gap: 4px; } .jx-k { height: 52px; font-size: 21px; border-radius: 11px; }
+  .jx-pdb { gap: 8px !important; flex-wrap: nowrap; } .jx-pdb .btn { flex: 1 1 0; min-width: 0; min-height: 52px; padding: 0 8px; font-size: 16px; line-height: 1.1; white-space: normal; }
+  .jx-pd-plat { gap: 6px; }
+}
+
+/* --- voyage --- */
+.jx-sub { display: flex; flex-direction: column; gap: 12px; }
+.jx-onglets { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; flex: 0 0 auto; }
+.jx-onglets::-webkit-scrollbar { display: none; }
+.jx-onglets .chip { flex: 0 0 auto; white-space: nowrap; }
+.jx-gros { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: clamp(16px, 3vw, 30px); min-height: 150px; }
+.jx-gros .jx-big { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 6vw, 60px); line-height: 1.08; overflow-wrap: anywhere; }
+#dg .jx-big { font-family: var(--font-text); font-weight: 700; }
+.jx-gros .jx-mid { font-weight: 600; font-size: clamp(16px, 2.4vw, 22px); color: var(--text-2); }
+.jx-anim { animation: jx-saut .18s ease; }
+.jx-sw { display: inline-block; width: 1em; height: 1em; border-radius: 28%; vertical-align: -.1em; margin-right: .2em; border: 3px solid var(--text); }
+.jx-hist { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.jx-bingo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 800px; width: 100%; margin: 0 auto; }
+.jx-bc { position: relative; aspect-ratio: 1.15; min-height: 66px; border-radius: var(--r-m); border: 1px solid var(--line); background: var(--surface-2); color: var(--text); padding: 8px; display: grid; place-items: center; text-align: center;
+  font: inherit; font-weight: 700; font-size: clamp(15px, 1.9vw, 18px); line-height: 1.15; cursor: pointer; overflow-wrap: anywhere; hyphens: auto; touch-action: manipulation; transition: transform .08s, background .12s; }
+.jx-bc:active, .jx-bc.is-pressed { transform: scale(.95); }
+.jx-bc.fait { background: var(--ok-soft); border-color: var(--ok); }
+.jx-bc svg { position: absolute; right: 7px; top: 7px; width: 22px; height: 22px; fill: none; stroke: var(--ok); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: scale(.4); transition: .12s; }
+.jx-bc.fait svg { opacity: 1; transform: none; }
+@media (orientation: landscape) { .jx-bingo { max-width: 940px; } .jx-bc { aspect-ratio: 2.3; min-height: 60px; } }
+@media (orientation: landscape) and (max-height: 520px) { .jx-bc { aspect-ratio: auto; min-height: 56px; } .jx-bingo { max-width: 100%; gap: 6px; } .jx-bc { font-size: 15px; } }
+.jx-reveal { font-family: var(--font-display); font-weight: 700; font-size: clamp(24px, 3.6vw, 36px); color: var(--ok); animation: jx-saut .18s; }
+.jx-indices { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 640px; text-align: left; }
+.jx-indices li { padding: 12px 16px; border-radius: var(--r-s); background: var(--surface-2); border: 1px solid var(--line); border-left: 6px solid var(--a); font-weight: 600; font-size: clamp(16px, 2.2vw, 20px); animation: jx-saut .18s; }
+.jx-tirage { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 0; }
+.jx-scene { height: clamp(130px, 30vh, 220px); display: grid; place-items: center; perspective: 700px; }
+.jx-lance { animation: jx-lance .6s ease; }
+@keyframes jx-lance { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-28px) scale(1.1); } 100% { transform: translateY(0) scale(1); } }
+.jx-piece { width: clamp(100px, 24vh, 170px); aspect-ratio: 1; position: relative; transform-style: preserve-3d; transition: transform 1.2s cubic-bezier(.2,.7,.2,1); }
+.jx-piece > div { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background: #f2b01e; border: 6px solid #c98a0a; box-shadow: inset 0 0 0 4px #f8cf62; color: #5a3500; font-weight: 800; font-size: 28px; }
+.jx-piece .v { transform: rotateY(180deg); }
+.jx-piece svg { width: 56%; height: 56%; fill: #5a3500; }
+.jx-de { width: clamp(100px, 24vh, 160px); aspect-ratio: 1; border-radius: 22%; background: #f1f4f7; border: 2px solid #aab4c0; border-bottom-width: 7px; display: grid; place-items: center; }
+.jx-de svg { width: 84%; height: 84%; }
+.jx-d20 { width: clamp(110px, 26vh, 180px); aspect-ratio: 1; position: relative; display: grid; place-items: center; }
+.jx-d20 svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.jx-d20 b { position: relative; font-family: var(--font-display); font-weight: 700; font-size: clamp(36px, 9vh, 60px); color: #fff; font-variant-numeric: tabular-nums; }
+.jx-sec2 { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 4vw, 40px); min-height: 1.3em; text-align: center; }
+.jx-pas { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; max-width: 640px; }
+.jx-pa { min-width: 78px; max-width: 150px; padding: 12px 16px; border-radius: var(--r-m); border: 1px solid var(--line); background: var(--surface-2); font-family: var(--font-display); font-weight: 700; font-size: 20px; text-align: center; overflow-wrap: anywhere; transition: transform .06s, background .06s; }
+.jx-pa.on { background: var(--accent); border-color: transparent; color: var(--accent-ink); transform: scale(.96); }
+.jx-pa.elu { background: var(--ok); border-color: transparent; color: #04230f; animation: jx-pulse .3s ease 2; }
+.jx-pas-ctl { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; width: 100%; }
+.jx-champ { flex: 1 1 200px; max-width: 420px; min-height: var(--touch); padding: 0 18px; border-radius: var(--r-m); border: 2px solid var(--line); background: var(--surface-2); color: var(--text); font: 600 20px var(--font-text); }
+.jx-champ:focus { border-color: var(--accent); outline: 0; }
+.jx-stepper { display: inline-flex; align-items: center; gap: 10px; }
+.jx-stepper b { min-width: 2ch; text-align: center; font-family: var(--font-display); font-size: 30px; }
+.jx-stepper .btn { min-width: 56px; padding: 0; font-size: 26px; }
+
+/* --- records --- */
+.jx-rec { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--gap); max-width: 1100px; margin: 0 auto; width: 100%; align-items: start; }
+.jx-rec > :last-child:not(.jx-recg) { grid-column: 1 / -1; }
+.jx-recg { padding: 16px 18px 10px; }
+.jx-recg h3 { margin: 0 0 8px; font-family: var(--font-display); font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+.jx-recg h3 i { width: 14px; height: 28px; border-radius: 7px; background: var(--a); display: inline-block; }
+.jx-rl { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 17px; }
+.jx-rl span:first-child { color: var(--text-2); font-weight: 600; }
+.jx-rl span:last-child { font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1.1; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jx-conf-r { display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; padding: 16px; border-radius: var(--r-l); border: 2px solid var(--danger); background: var(--danger-soft); animation: jx-saut .15s; }
+@media (prefers-reduced-motion: reduce) {
+  .jx-vue, .jx-fin, .jx-fcard, .jx-anim, .jx-t.nouv, .jx-t.pop, .jx-conf i, .jx-main.secoue, .jx-lance { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  .jx-ci, .jx-piece { transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+<main class="main">
+  <header class="page-head">
+    <div class="page-head__txt">
+      <h1>Jeux</h1>
+      <p>Pour les passagers : quelques minutes de détente en route</p>
+    </div>
+  </header>
+  <div class="alert jx-bandeau" role="note">
+    <span class="alert__ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17h.01"/></svg></span>
+    <div class="alert__txt"><b>Réservé aux passagers</b><span>Le conducteur garde les yeux sur la route.</span></div>
+  </div>
+  <section class="jx-menu" id="jx-menu" aria-label="Choix du jeu"></section>
+</main>
+</div>
+
+<div class="jx-vue" id="jx-vue" hidden role="dialog" aria-modal="true" aria-labelledby="jx-vtitre">
+  <div class="jx-barre">
+    <button class="btn btn--ghost jx-retour" id="jx-retour" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Retour</button>
+    <h2 class="jx-vtitre" id="jx-vtitre"></h2>
+    <div class="jx-pass jx-pass-c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17h.01"/></svg><span>Passagers uniquement</span></div>
+    <div class="jx-stats" id="jx-stats" aria-live="polite"></div>
+  </div>
+  <div class="jx-pass jx-pass-l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17h.01"/></svg><span>Réservé aux passagers : le conducteur garde les yeux sur la route</span></div>
+  <div class="jx-corps" id="jx-corps"></div>
+</div>
+<script>
+(function () {
+"use strict";
+/* ====== Noyau : stockage, utilitaires, vue plein cadre ====== */
+const mem0 = {};
+const L = window.Lanceur || {
+  lis: (k, d) => { try { const v = localStorage.getItem(k); if (v !== null) return JSON.parse(v); } catch (e) {} return Object.prototype.hasOwnProperty.call(mem0, k) ? mem0[k] : d; },
+  sauve: (k, v) => { mem0[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  toast: () => {}, tap: () => {}
+};
+const K = (k) => "lanceur-jeux-" + k;
+const get = (k, d) => L.lis(K(k), d);
+const set = (k, v) => L.sauve(K(k), v);
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const reduit = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fmt = (n) => Number(n).toLocaleString("fr-FR");
+const fmtT = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+const alea = (n) => Math.floor(Math.random() * n);
+const pick = (a) => a[alea(a.length)];
+function melange(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = alea(i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+const sans = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const later = (fn, ms) => setTimeout(fn, reduit ? Math.min(ms, 30) : ms);
+
+let actx = null;
+function bip(f, d, type, v) {
+  try {
+    const r = L.lis("lanceur-retour", { son: false, vibration: true });
+    if (!r.son) return;
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "sine"; o.frequency.value = f || 520;
+    g.gain.value = v || 0.05; g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + (d || 0.09));
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + (d || 0.09));
+  } catch (e) {}
+}
+function vib(ms) { try { const r = L.lis("lanceur-retour", { vibration: true }); if (r.vibration !== false && navigator.vibrate) navigator.vibrate(ms || 12); } catch (e) {} }
+function tapfx(f) { vib(10); bip(f || 560, 0.06); }
+
+/* gestes : direction 0 haut, 1 droite, 2 bas, 3 gauche */
+function swipe(el, cb, live, min) {
+  min = min || 26; let sx = 0, sy = 0, actif = false;
+  el.style.touchAction = "none";
+  el.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; actif = true; });
+  const dir = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
+  if (live) el.addEventListener("pointermove", (e) => {
+    if (!actif) return; const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) >= min) { cb(dir(dx, dy)); sx = e.clientX; sy = e.clientY; }
+  });
+  el.addEventListener("pointerup", (e) => {
+    if (!actif) return; actif = false; if (live) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) >= min) cb(dir(dx, dy));
+  });
+  el.addEventListener("pointercancel", () => { actif = false; });
+}
+
+function confetti(parent, n) {
+  if (reduit || !parent) return;
+  const c = document.createElement("div"); c.className = "jx-conf";
+  const cols = ["#ff4d8d", "#ffb020", "#2fe39b", "#35d3ff", "#a77bff", "#ffe14d"];
+  n = n || 34;
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement("i"), a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 190;
+    p.style.cssText = "background:" + pick(cols) + ";--x:" + Math.round(Math.cos(a) * d) + "px;--y:" + Math.round(Math.sin(a) * d - 40) + "px;--r:" + Math.round(Math.random() * 720 - 360) + "deg;animation-delay:" + Math.round(Math.random() * 120) + "ms";
+    c.appendChild(p);
+  }
+  parent.appendChild(c); setTimeout(() => c.remove(), 1700);
+}
+
+/* carte de fin de partie dans un conteneur (relatif) */
+function fin(parent, titre, sous, boutons) {
+  const old = $(".jx-fin", parent); if (old) old.remove();
+  const f = document.createElement("div"); f.className = "jx-fin";
+  f.innerHTML = '<div class="jx-fcard"><div class="jx-ft">' + titre + '</div><div class="jx-fs">' + (sous || "") + '</div><div class="jx-fb"></div></div>';
+  const bar = $(".jx-fb", f);
+  boutons.forEach((b, i) => {
+    const x = document.createElement("button"); x.type = "button"; x.className = i === 0 ? "btn" : "btn btn--ghost"; x.textContent = b[0];
+    x.addEventListener("click", () => { tapfx(); f.remove(); b[1](); }); bar.appendChild(x);
+  });
+  parent.appendChild(f);
+  const b0 = $(".btn", f); if (b0) b0.focus({ preventScroll: true });
+  return f;
+}
+
+const IC = {
+  haut: '<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>', bas: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  gauche: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>', droite: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  coche: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+
+/* ====== Gestion de la vue ====== */
+let vue, corps, statsEl, titreEl, menuEl;
+let courant = null;
+const JX = window.JX = { tests: {} };
+
+function stats(html) { statsEl.innerHTML = html; }
+function ouvre(id, deHash) {
+  const g = JEUX.find((x) => x.id === id); if (!g) return;
+  if (courant) { try { courant.destroy && courant.destroy(); } catch (e) {} courant = null; }
+  corps.className = "jx-corps"; corps.innerHTML = ""; statsEl.innerHTML = "";
+  vue.style.setProperty("--a", g.a); vue.style.setProperty("--b", g.b);
+  titreEl.textContent = g.nom;
+  vue.hidden = false; document.body.classList.add("jx-ouvert");
+  courant = { id: id };
+  let inst = null;
+  try { inst = g.mount(corps, { stats: stats }); } catch (e) { corps.innerHTML = '<p class="jx-doux">Oups, ce jeu a rencontré un souci. Reviens au menu et réessaie.</p>'; console.error(e); }
+  if (inst) Object.assign(courant, inst);
+  if (!deHash && location.hash.slice(1) !== id) location.hash = id;
+}
+function ferme() {
+  if (courant) { try { courant.destroy && courant.destroy(); } catch (e) {} courant = null; }
+  vue.hidden = true; corps.innerHTML = ""; document.body.classList.remove("jx-ouvert");
+  renderMenu();
+}
+function retour() { tapfx(300); if (location.hash.length > 1) location.hash = ""; else ferme(); }
+window.addEventListener("hashchange", () => {
+  const id = location.hash.slice(1);
+  if (id) { if (!courant || courant.id !== id) ouvre(id, true); } else if (courant) ferme();
+});
+document.addEventListener("keydown", (e) => {
+  if (!courant) return;
+  if (e.key === "Escape") { retour(); return; }
+  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (courant.key) courant.key(e);
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden && courant && courant.pause) courant.pause(); });
+
+/* ====== 2048 ====== */
+const COUL48 = { 2: "#7ce0ff", 4: "#5fe6b9", 8: "#ffc94a", 16: "#ff9358", 32: "#ff6a86", 64: "#ff6ad2",
+  128: "#b48bff", 256: "#8c95ff", 512: "#46bcff", 1024: "#3fdcaa", 2048: "#ffe14d" };
+function jeu2048(el, api) {
+  const N = 4; let tiles = [], score = 0, best = get("2048", 0), idc = 0, prev = null, fini = false, gagne = false;
+  el.classList.add("jx-ligne");
+  el.innerHTML = '<div class="jx-plat" id="p48"><div class="jx-plateau jx-b48" id="b48"></div></div>' +
+    '<div class="jx-cote">' +
+    '<button class="btn btn--ghost" id="u48" type="button">Annuler le coup</button><button class="btn" id="n48" type="button">Nouvelle partie</button></div>';
+  const plat = $("#p48", el), b = $("#b48", el);
+  for (let i = 0; i < 16; i++) { const c = document.createElement("i"); c.style.left = 2 + (i % 4) * 24.5 + "%"; c.style.top = 2 + Math.floor(i / 4) * 24.5 + "%"; b.appendChild(c); }
+  const pos = (t) => { t.el.style.left = 2 + t.c * 24.5 + "%"; t.el.style.top = 2 + t.r * 24.5 + "%"; };
+  function paint(t) {
+    t.el.style.background = COUL48[t.v] || "#f2f5f8";
+    t.el.className = "jx-t d" + String(t.v).length; t.el.textContent = t.v;
+  }
+  function creeTuile(v, r, c, nouv) {
+    const t = { id: ++idc, v: v, r: r, c: c, el: document.createElement("div") };
+    paint(t); pos(t); if (nouv) t.el.classList.add("nouv"); b.appendChild(t.el); tiles.push(t); return t;
+  }
+  const vals = () => { const g = Array.from({ length: N }, () => Array(N).fill(0)); tiles.forEach((t) => { g[t.r][t.c] = t.v; }); return g; };
+  function charge(g) { tiles.forEach((t) => t.el.remove()); tiles = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (g[r][c]) creeTuile(g[r][c], r, c, false); }
+  function spawn() {
+    const libres = []; const g = vals();
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!g[r][c]) libres.push([r, c]);
+    if (!libres.length) return; const p = pick(libres); creeTuile(Math.random() < 0.9 ? 2 : 4, p[0], p[1], true);
+  }
+  function maj() {
+        api.stats('<span class="jx-st">Score <b>' + fmt(score) + '</b></span><span class="jx-st">Meilleur <b>' + fmt(best) + "</b></span>");
+    $("#u48", el).disabled = !prev; $("#u48", el).style.opacity = prev ? 1 : .5;
+  }
+  function peutBouger() {
+    const g = vals();
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      if (!g[r][c]) return true;
+      if (c < N - 1 && g[r][c] === g[r][c + 1]) return true;
+      if (r < N - 1 && g[r][c] === g[r + 1][c]) return true;
+    }
+    return false;
+  }
+  function nouvelle() {
+    tiles.forEach((t) => t.el.remove()); tiles = []; score = 0; prev = null; fini = false; gagne = false;
+    const f = $(".jx-fin", plat); if (f) f.remove();
+    spawn(); spawn(); maj();
+  }
+  function bouge(dir) {
+    if (fini) return false;
+    const dr = [-1, 0, 1, 0][dir], dc = [0, 1, 0, -1][dir];
+    const avant = { g: vals(), score: score };
+    const g = Array.from({ length: N }, () => Array(N).fill(null)); tiles.forEach((t) => { g[t.r][t.c] = t; });
+    const rs = dr > 0 ? [3, 2, 1, 0] : [0, 1, 2, 3], cs = dc > 0 ? [3, 2, 1, 0] : [0, 1, 2, 3];
+    const fusion = new Set(); const aSupprimer = []; let bouge = false, gain = 0;
+    for (const r of rs) for (const c of cs) {
+      const t = g[r][c]; if (!t) continue;
+      let nr = r, nc = c, cible = null;
+      for (;;) {
+        const rr = nr + dr, cc = nc + dc;
+        if (rr < 0 || rr >= N || cc < 0 || cc >= N) break;
+        const o = g[rr][cc];
+        if (!o) { nr = rr; nc = cc; continue; }
+        if (o.v === t.v && !fusion.has(o.id)) { cible = o; nr = rr; nc = cc; }
+        break;
+      }
+      if (nr === r && nc === c) continue;
+      bouge = true; g[r][c] = null; t.r = nr; t.c = nc; pos(t);
+      if (cible) { cible.v *= 2; gain += cible.v; fusion.add(cible.id); aSupprimer.push(t); cible.fus = true; } else g[nr][nc] = t;
+    }
+    if (!bouge) return false;
+    prev = avant; score += gain;
+    aSupprimer.forEach((t) => { tiles.splice(tiles.indexOf(t), 1); setTimeout(() => t.el.remove(), 130); });
+    tiles.forEach((t) => { if (t.fus) { t.fus = false; setTimeout(() => { paint(t); t.el.classList.add("pop"); }, reduit ? 0 : 110); } });
+    if (score > best) { best = score; set("2048", best); }
+    spawn(); tapfx(gain ? 700 : 480); maj();
+    if (!gagne && tiles.some((t) => t.v >= 2048)) { gagne = true; L.toast("2048 atteint ! Tu peux continuer"); confetti(plat); bip(880, .3); }
+    if (!peutBouger()) {
+      fini = true; vib(60);
+      later(() => fin(plat, "Plus de coups", "Score : " + fmt(score) + (score >= best && score > 0 ? " · nouveau record !" : ""), [["Rejouer", nouvelle]]), 350);
+    }
+    return true;
+  }
+  function annule() {
+    if (!prev) return; charge(prev.g); score = prev.score; prev = null; fini = false;
+    const f = $(".jx-fin", plat); if (f) f.remove(); tapfx(400); maj();
+  }
+  swipe(plat, bouge);
+  $("#u48", el).addEventListener("click", annule);
+  $("#n48", el).addEventListener("click", () => { tapfx(); nouvelle(); });
+  nouvelle();
+  JX.tests.g2048 = { move: bouge, vals: vals, load: (g) => { charge(g); prev = null; fini = false; }, score: () => score, undo: annule };
+  return {
+    key(e) {
+      const m = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, z: 0, q: 3 }[e.key];
+      if (m !== undefined) { e.preventDefault(); bouge(m); } else if ((e.key === "u" || e.key === "Backspace") ) annule();
+    }
+  };
+}
+
+/* ====== Snake ====== */
+function jeuSnake(el, api) {
+  const C = 16; let trav = !!get("snake-trav", false), snake, dir, file, nourr, score, etat = "idle", timer = null, raf = 0, best, mort = false;
+  const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+  el.classList.add("jx-ligne", "jx-snk");
+  el.innerHTML = '<div class="jx-plat" id="psn"><canvas class="jx-plateau jx-cv" id="cvs"></canvas></div>' +
+    '<div class="jx-cote"><div class="jx-chips" id="mur"><button class="chip" data-t="0" type="button">Murs</button><button class="chip" data-t="1" type="button">Traversables</button></div>' +
+    '<button class="btn btn--ghost" id="pa" type="button">Pause</button>' +
+    '<div class="jx-dpad" aria-label="Directions"><button class="h" data-d="0" aria-label="Haut" type="button">' + IC.haut + '</button><button class="g" data-d="3" aria-label="Gauche" type="button">' + IC.gauche + '</button><button class="d" data-d="1" aria-label="Droite" type="button">' + IC.droite + '</button><button class="b" data-d="2" aria-label="Bas" type="button">' + IC.bas + "</button></div></div>";
+  const plat = $("#psn", el), cv = $("#cvs", el), ctx = cv.getContext("2d");
+  const cle = () => trav ? "snake-libre" : "snake";
+  function maj() {
+    best = get(cle(), 0);
+    api.stats('<span class="jx-st">Score <b>' + score + '</b></span><span class="jx-st">Meilleur <b>' + best + "</b></span>");
+    $$("#mur .chip", el).forEach((c) => { c.classList.toggle("actif", (c.dataset.t === "1") === trav); c.classList.toggle("jx-chip", true); });
+    $("#pa", el).textContent = etat === "pause" ? "Reprendre" : "Pause";
+  }
+  function reset() {
+    snake = [{ x: 8, y: 8 }, { x: 7, y: 8 }, { x: 6, y: 8 }]; dir = 1; file = []; score = 0; mort = false; placeNourr(); maj();
+  }
+  function placeNourr() {
+    for (;;) { const p = { x: alea(C), y: alea(C) }; if (!snake.some((s) => s.x === p.x && s.y === p.y)) { nourr = p; return; } }
+  }
+  const delai = () => Math.max(66, 150 - score * 4);
+  function planifie() { clearTimeout(timer); timer = setTimeout(tick, delai()); }
+  function tourne(d) {
+    if (etat === "idle" || etat === "fin") return;
+    if (etat === "pause") reprendre();
+    const der = file.length ? file[file.length - 1] : dir;
+    if (d === der || (d + 2) % 4 === der) return;
+    if (file.length < 2) file.push(d);
+  }
+  function tick() {
+    if (etat !== "jeu") return;
+    if (file.length) dir = file.shift();
+    let x = snake[0].x + DX[dir], y = snake[0].y + DY[dir];
+    if (trav) { x = (x + C) % C; y = (y + C) % C; } else if (x < 0 || y < 0 || x >= C || y >= C) return perdu();
+    const corpsSnake = snake.slice(0, -1);
+    if (corpsSnake.some((s) => s.x === x && s.y === y)) return perdu();
+    snake.unshift({ x: x, y: y });
+    if (x === nourr.x && y === nourr.y) { score++; if (score > best) { best = score; set(cle(), best); } placeNourr(); tapfx(780); } else snake.pop();
+    maj(); planifie();
+  }
+  function perdu() {
+    etat = "fin"; mort = true; clearTimeout(timer); vib(80); bip(180, .3, "sawtooth");
+    fin(plat, "Perdu !", "Score : " + score + (score && score >= best ? " · nouveau record !" : ""), [["Rejouer", demarre]]);
+  }
+  function demarre() { reset(); etat = "jeu"; const f = $(".jx-fin", plat); if (f) f.remove(); maj(); planifie(); }
+  function pauseJeu() { if (etat !== "jeu") return; etat = "pause"; clearTimeout(timer); maj(); }
+  function reprendre() { if (etat !== "pause") return; etat = "jeu"; maj(); planifie(); }
+  function ecranDepart() {
+    etat = "idle"; reset();
+    const f = fin(plat, "Snake", "Glisse le doigt ou utilise les flèches pour guider le serpent", [["Jouer", demarre]]);
+    const o = document.createElement("div"); o.className = "jx-fs"; o.textContent = trav ? "Murs traversables : tu ressors de l'autre côté" : "Attention : les murs sont mortels";
+    $(".jx-fcard", f).insertBefore(o, $(".jx-fb", f));
+  }
+  /* rendu */
+  function fit() {
+    const d = window.devicePixelRatio || 1, w = cv.clientWidth; if (!w) return;
+    if (cv.width !== Math.round(w * d)) { cv.width = Math.round(w * d); cv.height = Math.round(w * d); }
+  }
+  function dessine() {
+    raf = requestAnimationFrame(dessine); fit(); const W = cv.width, s = W / C; if (!W) return;
+    ctx.clearRect(0, 0, W, W);
+    const clair = document.documentElement.getAttribute("data-theme") === "clair";
+    for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) { ctx.fillStyle = (x + y) % 2 ? (clair ? "#d6dde9" : "#141b27") : (clair ? "#e4e9f2" : "#192131"); ctx.fillRect(x * s, y * s, s, s); }
+    if (!trav) { ctx.strokeStyle = clair ? "rgba(200,40,58,.85)" : "rgba(255,77,94,.7)"; ctx.lineWidth = Math.max(3, s * .14); ctx.strokeRect(1.5, 1.5, W - 3, W - 3); }
+    if (nourr) { /* pomme pulsante */
+      const t = reduit ? 0 : Math.sin(Date.now() / 220) * .06, cx = (nourr.x + .5) * s, cy = (nourr.y + .55) * s, r = s * (.34 + t);
+      ctx.fillStyle = clair ? "#d4162f" : "#ff3d57"; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+      ctx.strokeStyle = clair ? "#0f8f4f" : "#3ddc84"; ctx.lineWidth = s * .1; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(cx, cy - r * .9); ctx.quadraticCurveTo(cx + s * .05, cy - r * 1.3, cx + s * .2, cy - r * 1.25); ctx.stroke();
+    }
+    if (!snake) return; const n = snake.length;
+    for (let i = n - 1; i >= 0; i--) {
+      const p = snake[i], q = snake[i + 1], k = i / Math.max(1, n - 1);
+      const col = clair ? "hsl(" + (150 - k * 20) + ",75%," + (34 - k * 10) + "%)" : "hsl(" + (150 - k * 25) + "," + (80 - k * 10) + "%," + (58 - k * 22) + "%)";
+      ctx.fillStyle = col; const rad = s * (i === 0 ? .46 : .4 - k * .04);
+      if (q && Math.abs(p.x - q.x) <= 1 && Math.abs(p.y - q.y) <= 1) {
+        ctx.strokeStyle = col; ctx.lineWidth = rad * 2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo((p.x + .5) * s, (p.y + .5) * s); ctx.lineTo((q.x + .5) * s, (q.y + .5) * s); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc((p.x + .5) * s, (p.y + .5) * s, rad, 0, 7); ctx.fill();
+    }
+    const h = snake[0], hx = (h.x + .5) * s, hy = (h.y + .5) * s, px = -DY[dir], py = DX[dir];
+    ctx.fillStyle = "#fff";
+    [-1, 1].forEach((sg) => { ctx.beginPath(); ctx.arc(hx + DX[dir] * s * .12 + px * sg * s * .18, hy + DY[dir] * s * .12 + py * sg * s * .18, s * .1, 0, 7); ctx.fill(); });
+    ctx.fillStyle = "#06201a";
+    [-1, 1].forEach((sg) => { ctx.beginPath(); ctx.arc(hx + DX[dir] * s * .17 + px * sg * s * .18, hy + DY[dir] * s * .17 + py * sg * s * .18, s * .05, 0, 7); ctx.fill(); });
+    if (etat === "pause") { ctx.fillStyle = clair ? "rgba(233,237,241,.8)" : "rgba(10,12,15,.72)"; ctx.fillRect(0, 0, W, W); ctx.fillStyle = clair ? "#0c1118" : "#eef2f6"; ctx.font = "700 " + Math.round(W / 8) + "px Outfit,system-ui,sans-serif"; ctx.textAlign = "center"; ctx.fillText("Pause", W / 2, W / 2); }
+  }
+  swipe(plat, tourne, true, 22);
+  $$(".jx-dpad button", el).forEach((bt) => bt.addEventListener("pointerdown", (e) => { e.preventDefault(); tourne(+bt.dataset.d); vib(8); }));
+  $("#pa", el).addEventListener("click", () => { if (etat === "jeu") pauseJeu(); else if (etat === "pause") reprendre(); });
+  $$("#mur .chip", el).forEach((c) => c.addEventListener("click", () => { trav = c.dataset.t === "1"; set("snake-trav", trav); tapfx(); if (etat !== "jeu") { const f = $(".jx-fin", plat); if (f) f.remove(); ecranDepart(); } else { clearTimeout(timer); ecranDepart(); } maj(); }));
+  ecranDepart(); dessine();
+  JX.tests.snake = { state: () => ({ snake: snake, dir: dir, etat: etat, score: score }), tourne: tourne, tick: tick, start: demarre, setFood: (p) => { nourr = p; }, setTrav: (v) => { trav = v; }, setSnake: (s, d) => { snake = s; dir = d; file = []; } };
+  return {
+    destroy() { clearTimeout(timer); cancelAnimationFrame(raf); },
+    pause: pauseJeu,
+    key(e) {
+      const m = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, z: 0, q: 3 }[e.key];
+      if (m !== undefined) { e.preventDefault(); tourne(m); }
+      else if (e.key === " ") { e.preventDefault(); if (etat === "jeu") pauseJeu(); else if (etat === "pause") reprendre(); else if (etat === "idle" || etat === "fin") demarre(); }
+    }
+  };
+}
+
+/* ====== Morpion ====== */
+const LIG3 = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+function gagnant3(b) {
+  for (const l of LIG3) if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[0]] === b[l[2]]) return b[l[0]];
+  return b.includes(0) ? null : "N";
+}
+function negamax(b, p, prof) {
+  const w = gagnant3(b);
+  if (w === "N") return 0;
+  if (w) return -(10 - prof);
+  let m = -99;
+  for (let i = 0; i < 9; i++) if (!b[i]) { b[i] = p; const s = -negamax(b, 3 - p, prof + 1); b[i] = 0; if (s > m) m = s; }
+  return m;
+}
+function coupIA(b, p, niveau) {
+  const libres = []; for (let i = 0; i < 9; i++) if (!b[i]) libres.push(i);
+  if (!libres.length) return -1;
+  const pErr = { facile: 0.8, moyen: 0.3, impossible: 0 }[niveau];
+  if (Math.random() < pErr) return pick(libres);
+  let m = -99, cs = [];
+  for (const i of libres) { b[i] = p; const s = -negamax(b, 3 - p, 1); b[i] = 0; if (s > m) { m = s; cs = [i]; } else if (s === m) cs.push(i); }
+  return pick(cs);
+}
+JX.tests.morpion = { coup: coupIA, gagnant: gagnant3 };
+const SVGX = '<svg viewBox="0 0 100 100" class="mx"><path d="M20 20L80 80" pathLength="100"/><path d="M80 20L20 80" pathLength="100"/></svg>';
+const SVGO = '<svg viewBox="0 0 100 100" class="mo"><circle cx="50" cy="50" r="31" pathLength="100"/></svg>';
+function jeuMorpion(el, api) {
+  let mode = get("morpion-mode", "ia"), niveau = get("morpion-niv", "moyen"), b, tour, fini, manche = 0, verrou = false, t1 = null;
+  const sc = () => get("morpion", {});
+  const cleSc = () => mode === "ia" ? "ia_" + niveau : "j2";
+  el.classList.add("jx-ligne", "jx-m3");
+  el.innerHTML = '<div class="jx-plat" id="pm"><div class="jx-plateau jx-b3" id="b3"></div></div>' +
+    '<div class="jx-cote"><div class="jx-chips" id="mmode"><button class="chip" data-m="ia" type="button">Contre l\'ordi</button><button class="chip" data-m="j2" type="button">À deux</button></div>' +
+    '<div class="jx-chips" id="mniv"><button class="chip" data-n="facile" type="button">Facile</button><button class="chip" data-n="moyen" type="button">Moyen</button><button class="chip" data-n="impossible" type="button">Impossible</button></div>' +
+    '<div class="jx-info" id="minfo"></div><button class="btn" id="mnew" type="button">Manche suivante</button><button class="btn btn--sm btn--ghost" id="mraz" type="button">Remettre le score à 0</button></div>';
+  const plat = $("#pm", el), bd = $("#b3", el);
+  for (let i = 0; i < 9; i++) { const c = document.createElement("button"); c.type = "button"; c.className = "jx-case"; c.dataset.i = i; c.setAttribute("aria-label", "Case " + (i + 1)); bd.appendChild(c); }
+  const cases = $$(".jx-case", bd);
+  function scoreTxt() {
+    const s = sc()[cleSc()] || { a: 0, n: 0, b: 0 };
+    const l1 = mode === "ia" ? "Vous" : "Joueur X", l2 = mode === "ia" ? "Ordi" : "Joueur O";
+    api.stats('<span class="jx-st jx-mx">' + l1 + " <b>" + s.a + '</b></span><span class="jx-st">Nuls <b>' + s.n + '</b></span><span class="jx-st jx-mo">' + l2 + " <b>" + s.b + "</b></span>");
+  }
+  function ajoute(champ) { const all = sc(); const k = cleSc(); const s = all[k] || { a: 0, n: 0, b: 0 }; s[champ]++; all[k] = s; set("morpion", all); scoreTxt(); }
+  function info(h) { $("#minfo", el).innerHTML = h; }
+  function nom(p) { return mode === "ia" ? (p === 1 ? "Vous" : "L'ordi") : "Joueur " + (p === 1 ? "X" : "O"); }
+  function tourTxt() { info('<span class="jx-tour">Au tour de <b class="' + (tour === 1 ? "jx-mx" : "jx-mo") + '">' + (tour === 1 ? "X" : "O") + "</b> · " + nom(tour) + "</span>"); }
+  function nouvelle() {
+    b = Array(9).fill(0); fini = false; verrou = false; clearTimeout(t1);
+    cases.forEach((c) => { c.innerHTML = ""; c.className = "jx-case"; c.disabled = false; });
+    const f = $(".jx-fin", plat); if (f) f.remove();
+    tour = manche % 2 === 0 ? 1 : 2; scoreTxt(); tourTxt();
+    if (mode === "ia" && tour === 2) iaJoue();
+    $$("#mmode .chip", el).forEach((c) => c.classList.toggle("actif", c.dataset.m === mode));
+    $$("#mniv .chip", el).forEach((c) => c.classList.toggle("actif", c.dataset.n === niveau));
+    $("#mniv", el).style.display = mode === "ia" ? "" : "none";
+  }
+  function joue(i) {
+    if (fini || b[i]) return false;
+    b[i] = tour; cases[i].innerHTML = tour === 1 ? SVGX : SVGO; cases[i].disabled = true; tapfx(tour === 1 ? 520 : 400);
+    const w = gagnant3(b);
+    if (w) { terminee(w); return true; }
+    tour = 3 - tour; tourTxt(); return true;
+  }
+  function terminee(w) {
+    fini = true; cases.forEach((c) => { c.disabled = true; });
+    let titre, cls = "";
+    if (w === "N") { ajoute("n"); titre = "Égalité !"; }
+    else {
+      const l = LIG3.find((l) => b[l[0]] === w && b[l[1]] === w && b[l[2]] === w); l.forEach((i) => cases[i].classList.add("gagne"));
+      if (w === 1) ajoute("a"); else ajoute("b");
+      titre = mode === "ia" ? (w === 1 ? "Bravo, vous gagnez !" : "L'ordi gagne") : "Joueur " + (w === 1 ? "X" : "O") + " gagne !";
+      if (mode === "ia" ? w === 1 : true) { confetti(plat, 28); bip(880, .25); } else bip(220, .3, "triangle");
+    }
+    info("<b>" + titre + "</b>"); manche++;
+    later(() => { if (courantMorp) fin(plat, titre, "Score cumulé enregistré", [["Manche suivante", nouvelle]]); }, 900);
+  }
+  function iaJoue() {
+    verrou = true; cases.forEach((c) => { c.disabled = true; });
+    t1 = later(() => {
+      if (fini) return; const i = coupIA(b, 2, niveau); verrou = false;
+      cases.forEach((c, k) => { c.disabled = !!b[k]; }); joue(i);
+    }, 450);
+  }
+  let courantMorp = true;
+  cases.forEach((c, i) => c.addEventListener("click", () => {
+    if (verrou || fini) return; if (!joue(i)) return;
+    if (!fini && mode === "ia" && tour === 2) iaJoue();
+  }));
+  $$("#mmode .chip", el).forEach((c) => c.addEventListener("click", () => { mode = c.dataset.m; set("morpion-mode", mode); manche = 0; tapfx(); nouvelle(); }));
+  $$("#mniv .chip", el).forEach((c) => c.addEventListener("click", () => { niveau = c.dataset.n; set("morpion-niv", niveau); manche = 0; tapfx(); nouvelle(); }));
+  $("#mnew", el).addEventListener("click", () => { tapfx(); if (!fini) manche++; nouvelle(); });
+  $("#mraz", el).addEventListener("click", () => { const all = sc(); delete all[cleSc()]; set("morpion", all); tapfx(); scoreTxt(); L.toast("Score remis à zéro"); });
+  nouvelle();
+  return {
+    destroy() { courantMorp = false; clearTimeout(t1); },
+    key(e) { if (/^[1-9]$/.test(e.key) && !verrou) { const i = +e.key - 1; if (joue(i) && !fini && mode === "ia" && tour === 2) iaJoue(); } }
+  };
+}
+
+/* ====== Mémoire ====== */
+const FORMES = [
+  ["#ff4d6d", '<circle cx="50" cy="50" r="32"/>'],
+  ["#2f7bff", '<rect x="20" y="20" width="60" height="60" rx="10"/>'],
+  ["#2fe39b", '<polygon points="50,16 86,80 14,80"/>'],
+  ["#ffb020", '<polygon points="50,10 61,38 91,40 68,59 76,88 50,72 24,88 32,59 9,40 39,38"/>'],
+  ["#a77bff", '<polygon points="50,8 88,50 50,92 12,50"/>'],
+  ["#00c2ff", '<polygon points="50,10 85,30 85,70 50,90 15,70 15,30"/>'],
+  ["#ff7a3d", '<path d="M38 14h24v24h24v24H62v24H38V62H14V38h24z"/>'],
+  ["#ff4da6", '<path d="M50 86C12 60 14 22 38 22c8 0 12 6 12 10 0-4 4-10 12-10 24 0 26 38-12 64z"/>'],
+  ["#14b86a", '<circle cx="50" cy="50" r="28" fill="none" stroke="#14b86a" stroke-width="14"/>'],
+  ["#3a8dff", '<path d="M50 10C70 40 84 52 84 66a34 34 0 0 1-68 0C16 52 30 40 50 10z"/>'],
+  ["#8b5cf6", '<path d="M62 12A40 40 0 1 0 88 62 32 32 0 1 1 62 12z"/>'],
+  ["#f2c200", '<polygon points="58,6 22,56 46,56 38,94 78,40 54,40"/>']
+];
+function jeuMemoire(el, api) {
+  const TAILLES = { petit: ["Petit", 12], moyen: ["Moyen", 16], grand: ["Grand", 24] };
+  let taille = get("mem-taille", "moyen"), cartes = [], ouv = [], trouve = 0, coups = 0, t0 = 0, tmr = null, verrou = false, ro = null, termine = false;
+  el.classList.add("jx-ligne");
+  el.innerHTML = '<div class="jx-plat" id="pmem"><div class="jx-gm" id="gm"></div></div><div class="jx-cote"><div class="jx-chips" id="mt"></div><button class="btn" id="mrej" type="button">Nouvelle partie</button></div>';
+  const plat = $("#pmem", el), gm = $("#gm", el);
+  plat.style.touchAction = "manipulation";
+  Object.keys(TAILLES).forEach((k) => { const c = document.createElement("button"); c.type = "button"; c.className = "chip jx-chip"; c.dataset.t = k; c.textContent = TAILLES[k][0] + " · " + TAILLES[k][1]; $("#mt", el).appendChild(c); });
+  function maj() {
+    const t = t0 ? (Date.now() - t0) / 1000 : 0; const rec = get("memoire", {})[taille];
+    api.stats('<span class="jx-st">Coups <b>' + coups + '</b></span><span class="jx-st">Temps <b>' + fmtT(t) + '</b></span>' + (rec ? '<span class="jx-st">Record <b>' + fmtT(rec.t) + "</b></span>" : ""));
+  }
+  function fit() {
+    const n = cartes.length; if (!n) return; const W = plat.clientWidth, H = plat.clientHeight, g = 10; let meil = null;
+    for (let c = 2; c <= n; c++) {
+      if (n % c) continue; const r = n / c, s = Math.min((W - g * (c - 1)) / c, (H - g * (r - 1)) / r);
+      if (!meil || s > meil.s) meil = { c: c, r: r, s: s };
+    }
+    const s = Math.max(40, Math.floor(meil.s * 1000) / 1000);
+    gm.style.gridTemplateColumns = "repeat(" + meil.c + "," + s + "px)"; gm.style.gridAutoRows = s + "px"; gm.style.gap = g + "px";
+  }
+  function nouvelle() {
+    clearInterval(tmr); t0 = 0; coups = 0; trouve = 0; ouv = []; verrou = false; termine = false;
+    const f = $(".jx-fin", plat); if (f) f.remove();
+    const paires = TAILLES[taille][1] / 2; const idx = melange(FORMES.map((_, i) => i)).slice(0, paires);
+    cartes = melange(idx.concat(idx)).map((f, i) => ({ f: f, i: i, ok: false }));
+    gm.innerHTML = "";
+    cartes.forEach((c) => {
+      const bt = document.createElement("button"); bt.type = "button"; bt.className = "jx-carte"; bt.setAttribute("aria-label", "Carte " + (c.i + 1) + ", face cachée");
+      const F = FORMES[c.f];
+      bt.innerHTML = '<div class="jx-ci"><div class="jx-cd"><svg viewBox="0 0 100 100"><path d="M50 22v56M22 50h56"/></svg></div><div class="jx-cf"><svg viewBox="0 0 100 100" fill="' + F[0] + '">' + F[1] + "</svg></div></div>";
+      bt.addEventListener("click", () => retourne(c)); c.el = bt; gm.appendChild(bt);
+    });
+    $$("#mt .chip", el).forEach((c) => c.classList.toggle("actif", c.dataset.t === taille));
+    fit(); maj();
+  }
+  function retourne(c) {
+    if (verrou || c.ok || ouv.includes(c) || termine) return;
+    if (!t0) { t0 = Date.now(); tmr = setInterval(maj, 500); }
+    c.el.classList.add("ouv"); ouv.push(c); tapfx(600);
+    if (ouv.length === 2) {
+      coups++; const [a, b] = ouv;
+      if (a.f === b.f) {
+        a.ok = b.ok = true; ouv = []; trouve += 2; later(() => { a.el.classList.add("ok"); b.el.classList.add("ok"); bip(880, .15); }, 380);
+        if (trouve === cartes.length) gagne();
+      } else { verrou = true; later(() => { a.el.classList.remove("ouv"); b.el.classList.remove("ouv"); ouv = []; verrou = false; }, 800); }
+    }
+    maj();
+  }
+  function gagne() {
+    termine = true; clearInterval(tmr); const t = (Date.now() - t0) / 1000; maj();
+    const all = get("memoire", {}); const r = all[taille]; let rec = false;
+    if (!r || t < r.t) { all[taille] = { t: Math.round(t * 10) / 10, c: coups }; set("memoire", all); rec = true; }
+    maj();
+    later(() => { confetti(plat, 40); fin(plat, "Bravo !", fmtT(t) + " · " + coups + " coups" + (rec ? " · nouveau record !" : ""), [["Rejouer", nouvelle]]); bip(988, .3); }, 700);
+  }
+  $$("#mt .chip", el).forEach((c) => c.addEventListener("click", () => { taille = c.dataset.t; set("mem-taille", taille); tapfx(); nouvelle(); }));
+  $("#mrej", el).addEventListener("click", () => { tapfx(); nouvelle(); });
+  if (window.ResizeObserver) { ro = new ResizeObserver(fit); ro.observe(plat); } else window.addEventListener("resize", fit);
+  nouvelle();
+  JX.tests.memoire = { cartes: () => cartes, flip: (i) => retourne(cartes[i]), etat: () => ({ trouve: trouve, coups: coups, termine: termine }) };
+  return { destroy() { clearInterval(tmr); if (ro) ro.disconnect(); window.removeEventListener("resize", fit); } };
+}
+
+/* ====== Pierre-feuille-ciseaux ====== */
+const MAINS = {
+  pierre: '<svg viewBox="0 0 100 100"><path d="M18 68L28 38L50 22L76 32L86 58L72 80L38 82z" fill="currentColor" fill-opacity=".14"/><path d="M28 38L46 48L50 22M46 48L38 82M46 48L72 56L76 32M72 56L72 80"/></svg>',
+  feuille: '<svg viewBox="0 0 100 100"><path d="M26 14h36l16 16v56H26z" fill="currentColor" fill-opacity=".14"/><path d="M62 14v16h16M36 46h32M36 60h32M36 74h20"/></svg>',
+  ciseaux: '<svg viewBox="0 0 100 100"><path d="M34 12l32 52M66 12L34 64"/><circle cx="30" cy="78" r="11"/><circle cx="70" cy="78" r="11"/></svg>',
+  lezard: '<svg viewBox="0 0 100 100"><path d="M16 80c14-4 22-14 28-26s14-16 26-18" /><path d="M70 36c6-8 14-8 16-2s-6 10-16 2z" fill="currentColor" fill-opacity=".2"/><path d="M30 66l-12-8M44 52l-10-14M52 48l14 12M40 62l16 14M16 80c-6 4-10 2-10-4"/></svg>',
+  spock: '<svg viewBox="0 0 100 100"><path d="M50 88c-16 0-22-10-22-24V40M50 88c16 0 22-10 22-24V44M44 64V18M32 64V26M56 64V18M68 64V26M30 62l-10-8" /><path d="M38 70h24" /></svg>'
+};
+const NOMS_MAIN = { pierre: "Pierre", feuille: "Feuille", ciseaux: "Ciseaux", lezard: "Lézard", spock: "Spock" };
+const BAT = { // x bat y : texte
+  ciseaux: { feuille: "coupent la", lezard: "décapitent le" }, feuille: { pierre: "couvre la", spock: "désavoue" },
+  pierre: { lezard: "écrase le", ciseaux: "écrase les" }, lezard: { spock: "empoisonne", feuille: "mange la" }, spock: { ciseaux: "casse les", pierre: "vaporise la" }
+};
+function pfcResultat(a, b) { // 1 si a gagne, -1 si b gagne, 0 égalité
+  if (a === b) return 0; return BAT[a] && BAT[a][b] ? 1 : -1;
+}
+JX.tests.pfc = { res: pfcResultat, BAT: BAT };
+function jeuPFC(el, api) {
+  let ls = !!get("pfc-ls", false), v = 0, n = 0, d = 0, serie = 0, occ = false, tm = [];
+  el.classList.add("jx-defile");
+  el.innerHTML = '<div class="jx-pfc"><div class="jx-chips" id="pm"><button class="chip jx-chip" data-l="0" type="button">Classique</button><button class="chip jx-chip" data-l="1" type="button">Lézard-Spock</button></div>' +
+    '<div class="jx-arene"><div class="jx-cote-main"><div class="jx-main" id="mo"></div><span class="jx-who">Ordi</span></div><span class="jx-vs">VS</span><div class="jx-cote-main"><div class="jx-main" id="mv"></div><span class="jx-who">Vous</span></div></div>' +
+    '<div class="jx-res" id="res" aria-live="polite">Choisis ton signe</div><div class="jx-choix" id="ch"></div></div>';
+  const mo = $("#mo", el), mv = $("#mv", el), res = $("#res", el);
+  const cles = () => ls ? ["pierre", "feuille", "ciseaux", "lezard", "spock"] : ["pierre", "feuille", "ciseaux"];
+  const cleR = () => ls ? "ls" : "classique";
+  function maj() {
+    const best = get("pfc", {})[cleR()] || 0;
+    api.stats('<span class="jx-st bon">Victoires <b>' + v + '</b></span><span class="jx-st jx-opt jx-opt2">Nuls <b>' + n + '</b></span><span class="jx-st danger">Défaites <b>' + d + '</b></span><span class="jx-st">Série <b>' + serie + '</b></span><span class="jx-st jx-opt">Record <b>' + best + "</b></span>");
+  }
+  function monte() {
+    $$("#pm .chip", el).forEach((c) => c.classList.toggle("actif", (c.dataset.l === "1") === ls));
+    const ch = $("#ch", el); ch.innerHTML = "";
+    cles().forEach((k) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "jx-ch"; b.dataset.k = k; b.innerHTML = MAINS[k] + "<span>" + NOMS_MAIN[k] + "</span>";
+      b.addEventListener("click", () => joue(k)); ch.appendChild(b);
+    });
+    mo.innerHTML = MAINS.pierre; mv.innerHTML = MAINS.pierre; mo.className = "jx-main"; mv.className = "jx-main";
+    res.innerHTML = "Choisis ton signe"; maj();
+  }
+  function joue(k) {
+    if (occ) return; occ = true; tapfx(500);
+    $$(".jx-ch", el).forEach((b) => { b.disabled = true; });
+    const o = pick(cles());
+    mo.className = "jx-main secoue"; mv.className = "jx-main secoue"; mo.innerHTML = MAINS.pierre; mv.innerHTML = MAINS.pierre; res.textContent = "Pierre… feuille… ciseaux…";
+    tm.push(setTimeout(() => {
+      mo.className = "jx-main"; mv.className = "jx-main"; mo.innerHTML = MAINS[o]; mv.innerHTML = MAINS[k];
+      const r = pfcResultat(k, o); let txt;
+      if (r === 0) { n++; serie = 0; txt = "Égalité"; vib(20); }
+      else if (r > 0) { v++; serie++; mv.classList.add("gagnant"); mo.classList.add("perdant"); txt = 'Gagné ! <small>' + NOMS_MAIN[k] + " " + BAT[k][o] + " " + NOMS_MAIN[o].toLowerCase() + "</small>"; bip(880, .2); vib(40);
+        const all = get("pfc", {}); if (serie > (all[cleR()] || 0)) { all[cleR()] = serie; set("pfc", all); if (serie > 2) L.toast("Nouvelle meilleure série : " + serie); } if (serie >= 3) confetti($(".jx-arene", el), 20); }
+      else { d++; serie = 0; mo.classList.add("gagnant"); mv.classList.add("perdant"); txt = 'Perdu ! <small>' + NOMS_MAIN[o] + " " + BAT[o][k] + " " + NOMS_MAIN[k].toLowerCase() + "</small>"; bip(200, .25, "triangle"); }
+      res.innerHTML = txt; maj(); occ = false; $$(".jx-ch", el).forEach((b) => { b.disabled = false; });
+    }, reduit ? 40 : 1000));
+  }
+  $$("#pm .chip", el).forEach((c) => c.addEventListener("click", () => { if (occ) return; ls = c.dataset.l === "1"; set("pfc-ls", ls); v = n = d = serie = 0; tapfx(); monte(); }));
+  monte();
+  return { destroy() { tm.forEach(clearTimeout); } };
+}
+
+/* ====== Quiz culture générale ====== */
+const CATS = { geo: "Géographie", hist: "Histoire", sci: "Sciences", nat: "Nature", auto: "Voiture & code", cine: "Cinéma", sport: "Sport" };
+/* [catégorie, question, BONNE réponse, faux 1, faux 2, faux 3, explication] (l'ordre des choix est mélangé à l'affichage) */
+const QUIZ = [
+  ["geo", "Quelle est la capitale de l'Australie ?", "Canberra", "Sydney", "Melbourne", "Perth", "Sydney est plus grande, mais la capitale est Canberra."],
+  ["geo", "Quel est le plus long fleuve de France ?", "La Loire", "La Seine", "Le Rhône", "La Garonne", "La Loire mesure environ 1 000 km."],
+  ["geo", "Quel est le plus haut sommet des Alpes ?", "Le mont Blanc", "Le Cervin", "Le mont Rose", "La Barre des Écrins", "Le mont Blanc culmine à environ 4 800 m."],
+  ["geo", "Quel est le pays le plus peuplé d'Afrique ?", "Le Nigeria", "L'Éthiopie", "L'Égypte", "L'Afrique du Sud", "Le Nigeria compte plus de 200 millions d'habitants."],
+  ["geo", "Quel est le plus grand océan du monde ?", "L'océan Pacifique", "L'océan Atlantique", "L'océan Indien", "L'océan Arctique", "Le Pacifique couvre environ un tiers de la planète."],
+  ["geo", "Dans quel pays se trouve la ville de Porto ?", "Le Portugal", "L'Espagne", "L'Italie", "Le Brésil", "Porto est la deuxième ville du Portugal."],
+  ["geo", "Combien la France métropolitaine compte-t-elle de régions (Corse comprise) ?", "13", "12", "18", "22", "Depuis 2016, il y a 13 régions en France métropolitaine."],
+  ["geo", "Quel détroit sépare l'Espagne du Maroc ?", "Le détroit de Gibraltar", "Le Bosphore", "Le pas de Calais", "Le détroit de Messine", "Il relie la Méditerranée à l'océan Atlantique."],
+  ["geo", "Quelle est la capitale du Canada ?", "Ottawa", "Toronto", "Montréal", "Vancouver", "Toronto est la plus grande ville, Ottawa la capitale."],
+  ["geo", "Quel est le plus grand désert chaud du monde ?", "Le Sahara", "Le Gobi", "Le Kalahari", "L'Atacama", "Le Sahara s'étend sur une grande partie de l'Afrique du Nord."],
+  ["geo", "Quel pays a la forme d'une botte ?", "L'Italie", "La Grèce", "Le Portugal", "La Croatie", "La péninsule italienne ressemble à une botte."],
+  ["geo", "Quel fleuve traverse Paris ?", "La Seine", "La Marne", "La Loire", "L'Oise", "La Seine traverse Paris avant de rejoindre la Manche."],
+  ["hist", "En quelle année a eu lieu la prise de la Bastille ?", "1789", "1799", "1769", "1815", "Le 14 juillet 1789, au début de la Révolution française."],
+  ["hist", "Qui fut le premier président de la Ve République ?", "Charles de Gaulle", "Georges Pompidou", "René Coty", "François Mitterrand", "De Gaulle a été élu président fin 1958."],
+  ["hist", "En quelle année l'homme a-t-il marché sur la Lune pour la première fois ?", "1969", "1965", "1972", "1961", "Apollo 11, en juillet 1969."],
+  ["hist", "Quelle civilisation a bâti les pyramides de Gizeh ?", "Les Égyptiens", "Les Mayas", "Les Romains", "Les Grecs", "Elles datent de l'Égypte antique, il y a plus de 4 000 ans."],
+  ["hist", "Qui a été sacré empereur des Français en 1804 ?", "Napoléon Bonaparte", "Louis XVI", "Charlemagne", "Louis-Philippe", "Le sacre eut lieu à Notre-Dame de Paris."],
+  ["hist", "En quelle année la Seconde Guerre mondiale s'est-elle terminée ?", "1945", "1944", "1946", "1939", "La guerre s'achève en 1945."],
+  ["hist", "Quel roi de France était surnommé le Roi-Soleil ?", "Louis XIV", "Louis XIII", "Louis XV", "François Ier", "Louis XIV a fait construire le château de Versailles."],
+  ["hist", "En quelle année est tombé le mur de Berlin ?", "1989", "1991", "1979", "1985", "Il est tombé dans la nuit du 9 novembre 1989."],
+  ["hist", "Quelle reine d'Égypte est célèbre pour ses liens avec Jules César et Marc Antoine ?", "Cléopâtre", "Néfertiti", "Hatchepsout", "Isis", "Cléopâtre VII fut la dernière reine d'Égypte antique."],
+  ["hist", "Quel navigateur arrive en Amérique en 1492 ?", "Christophe Colomb", "Magellan", "Vasco de Gama", "Jacques Cartier", "Il croyait avoir atteint les Indes."],
+  ["hist", "Quelle ville Jeanne d'Arc a-t-elle délivrée en 1429 ?", "Orléans", "Reims", "Rouen", "Paris", "Le siège d'Orléans fut levé en mai 1429."],
+  ["hist", "Dans quel pays a commencé la révolution industrielle au XVIIIe siècle ?", "Au Royaume-Uni", "En France", "En Allemagne", "Aux États-Unis", "Elle débute en Grande-Bretagne avec la machine à vapeur et le textile."],
+  ["sci", "Quelle est la formule chimique de l'eau ?", "H2O", "CO2", "O2", "NaCl", "Deux atomes d'hydrogène pour un atome d'oxygène."],
+  ["sci", "Quelle planète est la plus proche du Soleil ?", "Mercure", "Vénus", "Mars", "La Terre", "Mercure orbite à environ 58 millions de km du Soleil."],
+  ["sci", "Combien d'os compte le squelette d'un adulte ?", "206", "156", "306", "106", "Un bébé en a plus, car certains os se soudent en grandissant."],
+  ["sci", "Quelle est, environ, la vitesse de la lumière dans le vide ?", "300 000 km/s", "30 000 km/s", "3 000 000 km/s", "300 km/s", "Environ 299 792 km par seconde."],
+  ["sci", "Quel gaz les plantes absorbent-elles pour la photosynthèse ?", "Le dioxyde de carbone", "L'oxygène", "L'azote", "L'hélium", "Elles rejettent de l'oxygène en retour."],
+  ["sci", "Quelle planète est surnommée la planète rouge ?", "Mars", "Jupiter", "Vénus", "Saturne", "Sa couleur vient de l'oxyde de fer à sa surface."],
+  ["sci", "Quel organe pompe le sang dans le corps ?", "Le cœur", "Le foie", "Les poumons", "Le rein", "Le cœur bat environ 100 000 fois par jour."],
+  ["sci", "À quelle température l'eau bout-elle à pression normale ?", "100 °C", "90 °C", "120 °C", "80 °C", "Au niveau de la mer, l'eau bout à 100 °C."],
+  ["sci", "Qui a formulé la théorie de la relativité ?", "Albert Einstein", "Isaac Newton", "Galilée", "Niels Bohr", "Einstein publie la relativité restreinte en 1905."],
+  ["sci", "Quelle unité mesure la fréquence ?", "Le hertz", "Le watt", "Le newton", "Le pascal", "1 hertz = 1 cycle par seconde."],
+  ["sci", "Combien de planètes compte le système solaire ?", "8", "9", "7", "10", "Pluton est classée planète naine depuis 2006."],
+  ["sci", "Quel est l'élément chimique le plus léger ?", "L'hydrogène", "L'hélium", "L'oxygène", "Le carbone", "L'hydrogène a un seul proton."],
+  ["nat", "Quel est le plus grand animal terrestre ?", "L'éléphant d'Afrique", "La girafe", "Le rhinocéros blanc", "L'hippopotame", "La girafe est plus haute, mais l'éléphant est le plus lourd."],
+  ["nat", "Combien de pattes a une araignée ?", "8", "6", "10", "12", "Les insectes en ont 6, les araignées 8."],
+  ["nat", "Quel est le plus grand animal vivant sur Terre ?", "La baleine bleue", "Le requin-baleine", "L'orque", "Le cachalot", "Elle peut dépasser 25 mètres de long."],
+  ["nat", "Quel est l'animal terrestre le plus rapide ?", "Le guépard", "Le lion", "Le lévrier", "L'antilope", "Il dépasse 100 km/h sur de courtes distances."],
+  ["nat", "Quel arbre produit les glands ?", "Le chêne", "Le hêtre", "Le châtaignier", "Le noyer", "Le gland est le fruit du chêne."],
+  ["nat", "Quel mammifère est capable de voler vraiment ?", "La chauve-souris", "L'écureuil volant", "Le pingouin", "L'autruche", "L'écureuil volant plane seulement."],
+  ["nat", "En quoi se transforme une chenille ?", "En papillon", "En libellule", "En scarabée", "En mouche", "Elle passe par le stade de chrysalide."],
+  ["nat", "Quel est l'animal le plus haut du monde ?", "La girafe", "L'éléphant", "L'autruche", "Le dromadaire", "Elle peut mesurer près de 6 mètres."],
+  ["nat", "Combien de cœurs possède une pieuvre ?", "3", "1", "2", "4", "Deux cœurs pour les branchies et un pour le corps."],
+  ["nat", "Quelle partie de la plante absorbe surtout l'eau du sol ?", "Les racines", "Les feuilles", "Les fleurs", "La tige", "Les racines puisent l'eau et les sels minéraux."],
+  ["nat", "Quel oiseau ne vole pas et vit dans les régions polaires australes ?", "Le manchot", "L'albatros", "Le goéland", "Le cormoran", "Les manchots nagent très bien avec leurs ailes-nageoires."],
+  ["nat", "Lequel de ces animaux est un marsupial ?", "Le kangourou", "Le lama", "Le panda", "Le zèbre", "Les marsupiaux portent leurs petits dans une poche."],
+  ["auto", "Quelle est la vitesse maximale sur autoroute par temps sec en France ?", "130 km/h", "110 km/h", "120 km/h", "140 km/h", "Elle est abaissée à 110 km/h en cas de pluie."],
+  ["auto", "Quelle est la vitesse maximale sur autoroute sous la pluie ?", "110 km/h", "100 km/h", "90 km/h", "120 km/h", "La limite baisse de 20 km/h par temps de pluie."],
+  ["auto", "Combien de secondes minimum garder avec le véhicule qui précède (règle simple) ?", "2 secondes", "5 secondes", "1 seconde", "10 secondes", "Au moins 2 secondes, davantage sur route mouillée."],
+  ["auto", "Quel type de panneau est rond avec un bord rouge sur fond blanc ?", "Une interdiction", "Une obligation", "Une indication", "Un danger", "Les panneaux de danger sont triangulaires."],
+  ["auto", "À quelle distance minimale du véhicule placer le triangle de présignalisation (hors autoroute) ?", "Au moins 30 mètres", "10 mètres", "5 mètres", "100 mètres", "Il doit être visible de loin pour prévenir les autres usagers."],
+  ["auto", "Quel est le taux d'alcool maximal autorisé dans le sang pour un conducteur confirmé ?", "0,5 g/L", "0,2 g/L", "0,8 g/L", "1 g/L", "Pour les jeunes conducteurs, la limite est de 0,2 g/L."],
+  ["auto", "Que signifie un panneau de forme octogonale rouge ?", "Stop", "Cédez le passage", "Sens interdit", "Danger", "À un Stop, l'arrêt complet est obligatoire."],
+  ["auto", "Quelle est la vitesse maximale en agglomération, sauf indication contraire ?", "50 km/h", "30 km/h", "60 km/h", "70 km/h", "De nombreuses villes imposent 30 km/h dans certaines rues."],
+  ["auto", "Que signifie le sigle ABS sur une voiture ?", "Système antiblocage des roues", "Aide au stationnement", "Amortisseur à ressort", "Assistance de braquage", "Il évite que les roues se bloquent lors d'un freinage."],
+  ["auto", "Qui est prioritaire dans un rond-point (règle générale en France) ?", "Les véhicules déjà engagés", "Ceux qui veulent entrer", "Les plus rapides", "Les poids lourds", "On cède le passage à ceux qui sont déjà dans l'anneau."],
+  ["auto", "Quelle profondeur minimale de sculpture un pneu doit-il avoir ?", "1,6 mm", "0,5 mm", "3 mm", "5 mm", "En dessous de 1,6 mm, le pneu est considéré comme usé."],
+  ["auto", "Que faire face à un feu orange fixe ?", "S'arrêter, sauf si c'est dangereux", "Accélérer pour passer", "Toujours continuer", "Klaxonner et passer", "Il annonce le passage au rouge."],
+  ["auto", "Où la ceinture de sécurité est-elle obligatoire ?", "À toutes les places équipées", "Seulement à l'avant", "Seulement pour le conducteur", "Hors agglomération seulement", "Elle est obligatoire partout, ville comprise."],
+  ["cine", "Comment appelle-t-on la personne qui dirige la mise en scène d'un film ?", "Le réalisateur", "Le producteur", "Le scénariste", "Le monteur", "Le réalisateur dirige les acteurs et l'équipe technique."],
+  ["cine", "Comment s'appelle la grande récompense du cinéma français ?", "Les César", "Les Molières", "Les Victoires", "Les Goncourt", "Les César sont remis chaque année à Paris."],
+  ["cine", "Dans quelle ville se tient le festival qui décerne la Palme d'or ?", "Cannes", "Nice", "Biarritz", "Cabourg", "Le festival de Cannes a lieu chaque année en mai."],
+  ["cine", "De quel pays vient le cinéma surnommé Bollywood ?", "L'Inde", "Le Pakistan", "La Chine", "L'Égypte", "Le nom vient de Bombay (Mumbai) et de Hollywood."],
+  ["cine", "Comment nomme-t-on un film réalisé avec des dessins ou des figurines animées image par image ?", "Un film d'animation", "Un documentaire", "Un western", "Un péplum", "On photographie chaque image avec un léger changement."],
+  ["cine", "Quel appareil les frères Lumière ont-ils présenté en 1895 ?", "Le cinématographe", "Le téléphone", "La télévision", "Le phonographe", "La première projection publique eut lieu à Paris."],
+  ["cine", "Un film avec des cow-boys dans l'Ouest américain est un ...", "Western", "Péplum", "Thriller", "Biopic", "Le western est un genre cinématographique classique."],
+  ["cine", "Comment appelle-t-on un film qui raconte la vie d'une personne réelle ?", "Un biopic", "Un remake", "Un prequel", "Un spin-off", "Biopic vient de « biographical picture »."],
+  ["cine", "À quoi sert le clap sur un tournage ?", "Repérer et synchroniser image et son", "Annoncer la fin du film", "Éclairer la scène", "Applaudir les acteurs", "Il indique aussi le numéro de la prise."],
+  ["cine", "Que désigne le mot « remake » ?", "Une nouvelle version d'un film existant", "La suite directe d'un film", "Une bande-annonce", "Un film publicitaire", "Un remake raconte à nouveau la même histoire."],
+  ["cine", "Un péplum se déroule en général dans quelle période ?", "L'Antiquité", "Le Moyen Âge", "Le futur", "La Renaissance", "Gladiateurs et empereurs romains en sont les héros classiques."],
+  ["cine", "Que n'avait pas le cinéma muet à ses débuts ?", "Des dialogues enregistrés", "Des acteurs", "Des caméras", "Des décors", "La musique était jouée en direct dans la salle."],
+  ["sport", "Combien de joueurs une équipe de football aligne-t-elle sur le terrain ?", "11", "9", "10", "12", "Gardien compris."],
+  ["sport", "Tous les combien d'années ont lieu les Jeux olympiques d'été ?", "Tous les 4 ans", "Tous les 2 ans", "Tous les 3 ans", "Tous les 5 ans", "Les Jeux de Paris ont eu lieu en 2024."],
+  ["sport", "Quelle est la distance d'un marathon ?", "42,195 km", "40 km", "45 km", "36,5 km", "Cette distance a été fixée officiellement en 1921."],
+  ["sport", "Quelle est la couleur du maillot du leader du Tour de France ?", "Jaune", "Vert", "Rouge", "À pois", "Le maillot vert récompense le meilleur sprinteur."],
+  ["sport", "Dans quel sport joue-t-on à Roland-Garros ?", "Le tennis", "Le golf", "Le badminton", "Le squash", "Le tournoi se joue sur terre battue à Paris."],
+  ["sport", "Combien de points rapporte un panier derrière la ligne à trois points au basket ?", "3", "2", "4", "1", "Un panier normal vaut 2 points, un lancer franc 1 point."],
+  ["sport", "Quelle équipe a gagné la Coupe du monde de football masculine en 2018 ?", "La France", "La Croatie", "Le Brésil", "L'Allemagne", "La France s'est imposée 4-2 face à la Croatie."],
+  ["sport", "Combien de points vaut un essai au rugby à XV ?", "5 points", "3 points", "4 points", "7 points", "La transformation ajoute 2 points."],
+  ["sport", "Dans quel sport utilise-t-on un volant ?", "Le badminton", "Le tennis", "Le squash", "Le tennis de table", "Le volant est fait de plumes ou de plastique."],
+  ["sport", "Combien de joueurs une équipe de volley-ball a-t-elle sur le terrain ?", "6", "5", "7", "8", "Les joueurs tournent à chaque changement de service."],
+  ["sport", "Que représentent les cinq anneaux olympiques ?", "Les cinq continents", "Les cinq océans", "Les cinq premiers pays hôtes", "Les cinq sports d'origine", "Ils symbolisent l'union des continents par le sport."],
+  ["sport", "Dans quel sport parle-t-on de « birdie » ?", "Le golf", "Le tennis", "Le rugby", "Le cyclisme", "Un birdie, c'est un coup sous le par du trou."]
+];
+JX.tests.QUIZ = QUIZ; JX.tests.CATS = CATS;
+function jeuQuiz(el, api) {
+  const DUREE = 20; let cat = "all", nb = 10, qs = [], i = 0, pts = 0, bons = 0, t0 = 0, tmr = null, repondu = false;
+  el.classList.add("jx-defile");
+  function stat() { api.stats('<span class="jx-st">Points <b>' + pts + '</b></span><span class="jx-st">Record <b>' + get("quiz", 0) + "</b></span>"); }
+  function accueil() {
+    clearInterval(tmr); stat();
+    const chips = [["all", "Toutes"]].concat(Object.keys(CATS).map((k) => [k, CATS[k]]));
+    el.innerHTML = '<div class="jx-setup jx-qs"><h3>Quiz culture générale</h3><div class="jx-fs">' + QUIZ.length + ' questions · 4 choix · ' + DUREE + ' secondes par question</div>' +
+      '<div class="jx-chips" id="qc"></div><div class="jx-chips" id="qn"></div><button class="btn" id="qgo" type="button" style="min-width:200px;min-height:56px;font-size:18px">Commencer</button></div>';
+    chips.forEach((c) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip jx-chip" + (c[0] === cat ? " actif" : ""); b.dataset.c = c[0]; b.textContent = c[1]; b.onclick = () => { cat = c[0]; tapfx(); accueil(); }; $("#qc", el).appendChild(b); });
+    [5, 10, 15].forEach((n) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip jx-chip" + (n === nb ? " actif" : ""); b.textContent = n + " questions"; b.onclick = () => { nb = n; tapfx(); accueil(); }; $("#qn", el).appendChild(b); });
+    $("#qgo", el).onclick = () => { tapfx(); demarre(); };
+  }
+  function demarre() {
+    const pool = QUIZ.filter((q) => cat === "all" || q[0] === cat);
+    qs = melange(pool).slice(0, nb).map((q) => { const ch = melange([q[2], q[3], q[4], q[5]]); return { c: q[0], q: q[1], ch: ch, a: ch.indexOf(q[2]), e: q[6] }; });
+    i = 0; pts = 0; bons = 0; question();
+  }
+  function question() {
+    const q = qs[i]; repondu = false; stat();
+    el.innerHTML = '<div class="jx-qz"><div class="jx-qh"><span class="jx-prog">Question ' + (i + 1) + "/" + qs.length + '</span><div class="jx-chrono"><i id="qb"></i></div><span class="jx-sec" id="qs">' + DUREE + '</span></div>' +
+      '<span class="jx-tag jx-qcat">' + CATS[q.c] + '</span><h3 class="jx-qq">' + esc(q.q) + '</h3><div class="jx-reps" id="qr"></div><div id="qx"></div></div>';
+    q.ch.forEach((t, k) => { const b = document.createElement("button"); b.type = "button"; b.className = "jx-rep"; b.innerHTML = "<i>" + "ABCD"[k] + "</i><span>" + esc(t) + "</span>"; b.onclick = () => repond(k); $("#qr", el).appendChild(b); });
+    t0 = Date.now(); clearInterval(tmr);
+    tmr = setInterval(() => {
+      const r = Math.max(0, DUREE - (Date.now() - t0) / 1000); const bar = $("#qb", el); if (!bar) return;
+      bar.style.transform = "scaleX(" + (r / DUREE) + ")"; bar.style.backgroundPosition = (100 - r / DUREE * 100) + "% 0"; $("#qs", el).textContent = Math.ceil(r);
+      if (r <= 0) repond(-1);
+    }, 100);
+  }
+  function repond(k) {
+    if (repondu) return; repondu = true; clearInterval(tmr);
+    const q = qs[i], reste = Math.max(0, DUREE - (Date.now() - t0) / 1000), ok = k === q.a;
+    $$(".jx-rep", el).forEach((b, j) => { b.disabled = true; if (j === q.a) b.classList.add("bon"); else if (j === k) b.classList.add("mauvais"); });
+    if (ok) { const g = 100 + Math.round(reste * 5); pts += g; bons++; bip(880, .2); vib(30); } else { bip(200, .3, "triangle"); vib(60); }
+    stat();
+    const titre = ok ? "Bonne réponse ! +" + (100 + Math.round(reste * 5)) : (k < 0 ? "Temps écoulé" : "Raté") + " · réponse : " + esc(q.ch[q.a]);
+    const last = i === qs.length - 1;
+    $("#qx", el).innerHTML = '<div class="jx-expl"><b>' + titre + "</b>" + esc(q.e) + '</div><div class="jx-rang" style="margin-top:10px;justify-content:center"><button class="btn" id="qnx" type="button" style="min-width:180px">' + (last ? "Voir le résultat" : "Suivante") + "</button></div>";
+    $("#qnx", el).onclick = () => { tapfx(); if (last) fini(); else { i++; question(); } };
+    $("#qnx", el).focus({ preventScroll: true });
+    try { $("#qnx", el).scrollIntoView({ block: "nearest" }); } catch (e) {}
+  }
+  function fini() {
+    const rec = get("quiz", 0), nouveau = pts > rec; if (nouveau) set("quiz", pts); stat();
+    const pc = bons / qs.length;
+    const msg = pc === 1 ? "Sans faute, bravo !" : pc >= .7 ? "Très bien joué !" : pc >= .4 ? "Pas mal, on retente ?" : "Courage, la prochaine sera la bonne !";
+    el.innerHTML = '<div class="jx-setup"><h3>' + msg + '</h3><div class="jx-score" style="font-size:clamp(48px,12vw,90px);font-weight:800">' + fmt(pts) + ' <span style="font-size:.3em;font-weight:500">points</span></div>' +
+      '<div class="jx-fs">' + bons + " bonne" + (bons > 1 ? "s" : "") + " réponse" + (bons > 1 ? "s" : "") + " sur " + qs.length + (nouveau ? " · nouveau record !" : "") + '</div>' +
+      '<div class="jx-fb"><button class="btn" id="qre" type="button">Rejouer</button><button class="btn btn--ghost" id="qch" type="button">Changer de catégorie</button></div></div>';
+    if (nouveau || pc >= .7) confetti(el, 36);
+    $("#qre", el).onclick = () => { tapfx(); demarre(); }; $("#qch", el).onclick = () => { tapfx(); pts = 0; accueil(); };
+  }
+  accueil();
+  return { destroy() { clearInterval(tmr); } };
+}
+
+/* ====== Pendu ====== */
+const MOTS = {
+  "Animaux": ["ÉLÉPHANT", "CROCODILE", "HIRONDELLE", "ESCARGOT", "KANGOUROU", "PAPILLON", "DAUPHIN", "HÉRISSON", "CHAMEAU", "PERROQUET", "LIBELLULE", "ÉCUREUIL", "GIRAFE", "TORTUE", "RENARD"],
+  "Pays et villes": ["PORTUGAL", "ALLEMAGNE", "MARSEILLE", "BORDEAUX", "AUSTRALIE", "ESPAGNE", "STRASBOURG", "NORMANDIE", "ÉGYPTE", "CANADA", "TOULOUSE", "SUÈDE", "ARGENTINE", "LISBONNE", "VENISE"],
+  "Objets": ["PARAPLUIE", "ORDINATEUR", "TÉLÉPHONE", "LUNETTES", "VALISE", "BOUSSOLE", "CALENDRIER", "BOUTEILLE", "MARTEAU", "GUITARE", "RÉVEIL", "TÉLESCOPE", "ARROSOIR", "BALLON", "LAMPE"],
+  "Nourriture": ["CHOCOLAT", "FRAMBOISE", "BAGUETTE", "FROMAGE", "CROISSANT", "SPAGHETTI", "ABRICOT", "CONFITURE", "OMELETTE", "CRÊPE", "PASTÈQUE", "TARTINE", "CAROTTE", "AUBERGINE", "SANDWICH"],
+  "Métiers": ["BOULANGER", "POMPIER", "INFIRMIÈRE", "PILOTE", "MÉCANICIEN", "PLOMBIER", "JARDINIER", "ARCHITECTE", "FACTEUR", "CUISINIER", "PHOTOGRAPHE", "DENTISTE", "MUSICIEN", "ASTRONAUTE", "PEINTRE"],
+  "Voyage et route": ["AUTOROUTE", "PÉAGE", "TUNNEL", "CARAVANE", "ESSENCE", "PASSAGER", "VOYAGE", "VITESSE", "ITINÉRAIRE", "VOLANT", "PNEU", "CEINTURE", "RADAR", "CAMPING", "CARREFOUR"],
+  "Nature": ["MONTAGNE", "VOLCAN", "CASCADE", "FORÊT", "TEMPÊTE", "PRAIRIE", "GLACIER", "ÉTOILE", "NUAGE", "ROCHER", "RIVIÈRE", "SOLEIL", "TONNERRE", "LAGON", "DÉSERT"]
+};
+JX.tests.MOTS = MOTS;
+function jeuPendu(el, api) {
+  const MAX = 8; const cats = ["Toutes"].concat(Object.keys(MOTS)); let ci = 0, mot, cat, trouvees, ratees, fini, ro = null;
+  const rangs = ["AZERTYUIOP", "QSDFGHJKLM", "WXCVBN"];
+  el.classList.add("jx-ligne", "jx-pdw");
+  el.innerHTML = '<div class="jx-pd-plat" id="pdp"><div class="jx-gib" id="gib"></div><div class="jx-mot" id="mot" aria-live="polite"></div></div><div class="jx-cote jx-clav" id="clav"></div>';
+  const plat = $("#pdp", el), mEl = $("#mot", el);
+  $("#gib", el).innerHTML = '<svg viewBox="0 0 200 180" aria-hidden="true"><path class="p" data-p="1" d="M20 168h100"/><path class="p" data-p="2" d="M50 168V16"/><path class="p" data-p="3" d="M50 16h86M50 42l26-26"/><path class="p" data-p="4" d="M136 16v22"/>' +
+    '<circle class="p pers" data-p="5" cx="136" cy="54" r="16"/><path class="p pers" data-p="6" d="M136 70v50"/><path class="p pers" data-p="7" d="M136 82l-22 20M136 82l22 20"/><path class="p pers" data-p="8" d="M136 120l-18 34M136 120l18 34"/></svg>';
+  const clav = $("#clav", el);
+  const ligneBar = document.createElement("div"); ligneBar.className = "jx-rang"; ligneBar.style.cssText = "justify-content:center;width:100%;gap:8px"; ligneBar.classList.add("jx-pdb");
+  ligneBar.innerHTML = '<button class="btn btn--sm btn--ghost" id="pcat" type="button"></button><button class="btn btn--sm" id="pnew" type="button">Nouveau mot</button>'; plat.appendChild(ligneBar);
+  const touches = {};
+  const grille = document.createElement("div"); grille.className = "jx-rg"; clav.appendChild(grille);
+  rangs.join("").split("").forEach((l) => { const b = document.createElement("button"); b.type = "button"; b.className = "jx-k"; b.textContent = l; b.setAttribute("aria-label", "Lettre " + l); b.onclick = () => lettre(l); touches[l] = b; grille.appendChild(b); });
+  function maj() {
+    const s = get("pendu", { best: 0, serie: 0, v: 0 });
+    api.stats('<span class="jx-st jx-opt jx-opt2">' + esc(cat) + '</span><span class="jx-st danger">Erreurs <b>' + ratees + "/" + MAX + '</b></span><span class="jx-st bon">Série <b>' + s.serie + '</b></span><span class="jx-st jx-opt">Record <b>' + s.best + "</b></span>");
+    $$(".jx-gib .p", el).forEach((p) => p.classList.toggle("on", +p.dataset.p <= ratees));
+    mEl.innerHTML = ""; const nrm = sans(mot);
+    mot.split("").forEach((ch, k) => { const d = document.createElement("span"); const ok = trouvees.has(nrm[k]); d.className = "jx-lt" + (ok ? " r" : (fini ? " perdu" : "")); d.textContent = ok || fini ? ch : ""; mEl.appendChild(d); });
+    fit(); $("#pcat", el).textContent = "Catégorie : " + cats[ci];
+  }
+  function fit() { const n = mot.length, w = plat.clientWidth; if (!w) return; const lw = Math.max(20, Math.min(46, Math.floor((w - 12) / n) - 6)); mEl.style.setProperty("--lw", lw + "px"); }
+  function nouveau() {
+    const liste = ci === 0 ? [].concat.apply([], Object.keys(MOTS).map((c) => MOTS[c].map((m) => [c, m]))) : MOTS[cats[ci]].map((m) => [cats[ci], m]);
+    const p = pick(liste); cat = p[0]; mot = p[1]; trouvees = new Set(); ratees = 0; fini = false;
+    const f = $(".jx-fin", plat); if (f) f.remove();
+    Object.keys(touches).forEach((l) => { touches[l].disabled = false; touches[l].className = "jx-k"; }); maj();
+  }
+  function lettre(l) {
+    if (fini || trouvees.has(l) || touches[l].disabled) return; const nrm = sans(mot); touches[l].disabled = true;
+    if (nrm.includes(l)) {
+      trouvees.add(l); touches[l].classList.add("bon"); tapfx(700);
+      if (nrm.split("").every((c) => trouvees.has(c))) {
+        fini = true; const s = get("pendu", { best: 0, serie: 0, v: 0 }); s.serie++; s.v++; if (s.serie > s.best) s.best = s.serie; set("pendu", s); maj();
+        confetti(plat, 30); bip(988, .3); later(() => fin(plat, "Gagné !", "Le mot était " + mot + " · série de " + s.serie, [["Mot suivant", nouveau]]), 600);
+        return;
+      }
+    } else {
+      ratees++; touches[l].classList.add("mauvais"); vib(40); bip(220, .15, "triangle");
+      if (ratees >= MAX) {
+        fini = true; const s = get("pendu", { best: 0, serie: 0, v: 0 }); s.serie = 0; set("pendu", s); maj();
+        later(() => fin(plat, "Perdu !", "Le mot était " + mot, [["Mot suivant", nouveau]]), 700); return;
+      }
+    }
+    maj();
+  }
+  $("#pcat", el).onclick = () => { ci = (ci + 1) % cats.length; tapfx(); nouveau(); };
+  $("#pnew", el).onclick = () => { tapfx(); if (!fini && ratees > 0) { const s = get("pendu", { best: 0, serie: 0, v: 0 }); s.serie = 0; set("pendu", s); } nouveau(); };
+  if (window.ResizeObserver) { ro = new ResizeObserver(fit); ro.observe(plat); }
+  nouveau();
+  JX.tests.pendu = { mot: () => mot, lettre: lettre, etat: () => ({ ratees: ratees, fini: fini }) };
+  return { destroy() { if (ro) ro.disconnect(); }, key(e) { const l = sans(e.key).toUpperCase(); if (/^[A-Z]$/.test(l) && touches[l]) lettre(l); } };
+}
+
+/* ====== Jeux de voyage ====== */
+const COULEURS = [["rouge", "#ff3b3b"], ["bleu", "#2f7bff"], ["vert", "#2fe39b"], ["jaune", "#ffd23f"], ["orange", "#ff8a1f"], ["blanc", "#f4f4f4"], ["noir", "#16161c"], ["gris", "#9aa0a6"], ["rose", "#ff7ab8"], ["violet", "#9b5cff"], ["marron", "#8b5a2b"]];
+const LETTRES = "ABCDEFGHIJLMNOPRSTV".split("");
+const IDEES = ["rond", "qui a des roues", "qui bouge", "qui est en métal", "plus grand qu'un camion", "plus petit qu'un ballon", "qui fait du bruit", "qui est vivant", "qui est en hauteur", "au bord de la route", "qui brille", "qui est carré", "que l'on peut manger", "qui sert à s'abriter", "qui a des fenêtres", "qui a des feuilles", "qui est fait de bois", "qui est immobile", "qui fait de l'ombre", "qui a quatre pattes", "qui est dans le ciel", "avec un chiffre dessus", "qu'on trouve dans une ville", "qu'on trouve à la campagne"];
+const BINGO = ["Un camion", "Un pont", "Une vache", "Un radar", "Une voiture rouge", "Un panneau Stop", "Un rond-point", "Un tunnel", "Un château d'eau", "Une éolienne", "Un tracteur", "Un camping-car", "Un panneau 80 km/h", "Une plaque étrangère", "Une moto", "Un clocher", "Une ambulance", "Un cheval", "Un péage", "Une station-service", "Un train", "Un avion dans le ciel", "Un arc-en-ciel", "Un vélo", "Un feu tricolore", "Un passage piéton", "Un panneau de déviation", "Une voiture bleue", "Un bus", "Un champ de tournesols", "Un cycliste", "Une rivière", "Un chien", "Un hélicoptère", "Un mouton", "Une voiture blanche", "Un panneau « Sortie »", "Une plaque avec un 7", "Un camion-citerne", "Un château", "Une église", "Un pylône électrique", "Un camion de pompiers", "Une voiture de police", "Un oiseau sur un fil", "Un parking", "Un panneau de limitation 130", "Une aire de repos", "Des vaches dans un pré", "Une voiture jaune", "Un drapeau", "Un cerf-volant", "Un lac", "Un champ de blé"];
+const DEVINETTES = [
+  ["Plus on en prend, plus on en laisse derrière soi. Qu'est-ce que c'est ?", "Les pas."],
+  ["Je suis plein de trous et pourtant je retiens l'eau. Qui suis-je ?", "Une éponge."],
+  ["Qu'est-ce qui a des dents mais ne mord jamais ?", "Un peigne."],
+  ["Qu'est-ce qui monte toujours et ne redescend jamais ?", "L'âge."],
+  ["J'ai des villes sans maisons, des forêts sans arbres et des rivières sans eau. Qui suis-je ?", "Une carte géographique."],
+  ["Qu'est-ce qui a un cou mais pas de tête ?", "Une bouteille."],
+  ["Qu'est-ce qui voyage autour du monde en restant dans son coin ?", "Un timbre."],
+  ["Quel animal marche à quatre pattes le matin, à deux à midi et à trois le soir ?", "L'être humain (bébé, adulte, puis avec une canne)."],
+  ["Qu'est-ce qui t'appartient mais que les autres utilisent plus que toi ?", "Ton prénom."],
+  ["Qu'est-ce qui a des aiguilles mais ne pique pas ?", "Une horloge."],
+  ["Qu'est-ce qui a une langue mais ne parle pas ?", "Une chaussure."],
+  ["Qu'est-ce qui a un lit mais ne dort jamais ?", "Une rivière."],
+  ["Qu'est-ce qui a un dos mais pas de jambes ?", "Un livre."],
+  ["Qu'est-ce qui est plus grand que toi mais ne pèse rien ?", "Ton ombre."],
+  ["Qu'est-ce qui se brise dès qu'on prononce son nom ?", "Le silence."],
+  ["Qu'est-ce qui a un chapeau mais pas de tête, un pied mais pas de chaussure ?", "Un champignon."],
+  ["Qu'est-ce qui est noir quand il est propre et blanc quand il est sale ?", "Un tableau noir (ou une ardoise)."],
+  ["J'ai des touches mais pas de serrure. Qui suis-je ?", "Un clavier."],
+  ["Combien y a-t-il de mois qui ont 28 jours ?", "Les 12 : tous les mois ont au moins 28 jours."],
+  ["Qu'est-ce qui est blanc, froid et tombe du ciel en hiver ?", "La neige."],
+  ["Qu'est-ce qui court sans jamais avoir de jambes ?", "L'eau d'un ruisseau."],
+  ["Qu'est-ce qui a un œil mais ne voit pas ?", "Une aiguille."],
+  ["Quel animal a une trompe mais ne joue pas de musique ?", "L'éléphant."],
+  ["Qu'est-ce qui a deux roues, une chaîne, et n'avance que si on pédale ?", "Un vélo."],
+  ["Qu'est-ce qui sonne sans jamais poser de question, mais auquel on répond ?", "Le téléphone."],
+  ["On doit me casser avant de m'utiliser. Qui suis-je ?", "Un œuf."],
+  ["Plus on l'utilise, plus il rétrécit. Qu'est-ce que c'est ?", "Un savon."],
+  ["Quel mot de deux lettres se trouve entre le ciel et la terre ?", "Le mot « et »."],
+  ["Qu'est-ce qui a une tête, une queue, mais pas de corps ?", "Une pièce de monnaie."],
+  ["Qu'est-ce qu'on ne peut garder qu'après l'avoir donné ?", "Sa parole."],
+  ["Qu'est-ce qui devient plus grand quand on lui retire des choses ?", "Un trou."],
+  ["Qu'est-ce qui peut remplir une pièce sans prendre de place ?", "La lumière."],
+  ["Un fermier a 17 moutons. Tous sauf 9 s'enfuient. Combien lui en reste-t-il ?", "9."],
+  ["Combien de fois peut-on retirer 5 de 25 ?", "Une seule : ensuite il ne reste plus 25, mais 20."],
+  ["Qu'est-ce qui se lève et se couche sans jamais dormir ?", "Le soleil."],
+  ["Quel est le comble pour un électricien ?", "De ne pas être au courant."],
+  ["Quel est le comble pour un jardinier ?", "De raconter des salades."],
+  ["Charade : mon premier miaule, mon second est la peau du corps. Mon tout se met sur la tête.", "Chapeau (chat + peau)."],
+  ["Charade : mon premier se boit chaud avec des feuilles, mon second est l'endroit du feu dans la cheminée. Mon tout, c'est un lieu de spectacle.", "Théâtre (thé + âtre)."],
+  ["Charade : mon premier sert à planter les fleurs, mon second est le nombre d'années de ta vie. Mon tout se mange chaud à la cuillère.", "Potage (pot + âge)."],
+  ["Charade : mon premier est une vieille pièce de monnaie, mon second est une céréale d'Asie. Mon tout est sur ton visage quand tu es content.", "Sourire (sou + riz)."],
+  ["Charade : mon premier est une élévation du relief, mon second est la deuxième note de la gamme. Mon tout donne l'heure.", "Montre (mont + ré)."],
+  ["Charade : mon premier sert à cuire le pain, mon second est la troisième note de la gamme. Mon tout est un petit insecte travailleur.", "Fourmi (four + mi)."],
+  ["Qu'est-ce qui est jaune et qui attend ?", "Jonathan (la blague classique !)."],
+  ["Qu'est-ce qui a quatre roues et que des mouches suivent partout ?", "Un camion poubelle."]
+];
+const QUI = [
+  ["Un éléphant", ["J'ai quatre pattes comme des piliers.", "Je suis le plus grand animal terrestre.", "J'ai de grandes oreilles et deux défenses.", "Je me douche avec ma trompe."]],
+  ["Une girafe", ["Je vis en Afrique, dans la savane.", "Ma langue est noire et très longue.", "Je mange les feuilles tout en haut des arbres.", "J'ai un très long cou et des taches."]],
+  ["Un kangourou", ["Je vis en Australie.", "Je me déplace en sautant.", "J'ai une longue queue puissante.", "Mon petit voyage dans ma poche ventrale."]],
+  ["Un hibou", ["Je suis surtout actif la nuit.", "Je peux tourner la tête presque entièrement.", "Mes grands yeux voient dans le noir.", "Je fais « hou hou »."]],
+  ["Un escargot", ["Je suis très lent.", "Je laisse une trace brillante derrière moi.", "J'ai des yeux au bout de mes cornes.", "Je porte ma maison sur le dos."]],
+  ["Un manchot", ["Je suis un oiseau mais je ne vole pas.", "Je vis dans le froid et je nage très bien.", "Mon plumage est noir et blanc.", "Je marche en dandinant sur la banquise."]],
+  ["Une abeille", ["Je vis dans une colonie avec une reine.", "Je vole de fleur en fleur.", "Je transporte du pollen.", "Je fabrique du miel."]],
+  ["Un dauphin", ["Je vis dans la mer mais je respire de l'air.", "Je suis très intelligent et joueur.", "Je communique avec des sifflements et des clics.", "Je saute hors de l'eau à côté des bateaux."]],
+  ["Une tortue", ["Je suis très lente mais je vis très longtemps.", "Je pond des œufs.", "Je n'ai pas de dents.", "Je rentre ma tête dans ma carapace."]],
+  ["Un caméléon", ["Je vis dans les arbres.", "Mes yeux bougent chacun de leur côté.", "Ma langue est très longue et rapide.", "Je change de couleur."]],
+  ["Un parapluie", ["Je suis utile quand il pleut.", "Je m'ouvre et je me ferme.", "J'ai un manche et des baleines.", "Je t'abrite l'eau sur la tête."]],
+  ["Un réveil", ["Je fais du bruit le matin.", "On me trouve souvent près d'un lit.", "J'ai des aiguilles ou des chiffres lumineux.", "Tu m'éteins souvent trop tôt."]],
+  ["Une boussole", ["Je suis utile aux marins et aux randonneurs.", "J'ai une aiguille aimantée.", "Mon aiguille montre toujours le nord.", "Je t'aide à t'orienter."]],
+  ["Une valise", ["Je voyage avec toi.", "Je m'ouvre et je me ferme avec une fermeture.", "Tu me remplis de vêtements avant de partir.", "On me roule à la gare ou à l'aéroport."]],
+  ["Un phare", ["Je suis une tour au bord de la mer.", "Je brille la nuit.", "Je guide les bateaux.", "J'ai une grande lampe qui tourne."]],
+  ["Une montgolfière", ["Je vole sans moteur.", "Je suis remplie d'air chaud.", "Je transporte des gens dans une nacelle.", "Je suis un grand ballon coloré."]],
+  ["Un volant", ["Je suis rond.", "On me tient à deux mains.", "Je suis dans toutes les voitures.", "Je sers à tourner à gauche ou à droite."]],
+  ["Une paire de lunettes", ["J'ai deux verres.", "Je tiens sur ton nez et derrière tes oreilles.", "Je t'aide à mieux voir.", "On me met aussi pour se protéger du soleil."]],
+  ["Un parachute", ["Je suis en tissu.", "On m'emporte dans un avion.", "Je m'ouvre en l'air.", "Je ralentis la chute."]],
+  ["Une horloge", ["Je compte sans jamais me fatiguer.", "J'ai un cadran.", "Mes aiguilles tournent.", "Je te donne l'heure."]]
+];
+function ic(n) {
+  return { coin: '<svg viewBox="0 0 100 100"><polygon points="50,12 61,38 90,40 68,58 76,86 50,70 24,86 32,58 10,40 39,38"/></svg>' }[n];
+}
+function pipsSVG(n) {
+  const P = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[28, 28], [50, 50], [72, 72]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]], 5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]], 6: [[28, 26], [72, 26], [28, 50], [72, 50], [28, 74], [72, 74]] }[n];
+  return '<svg viewBox="0 0 100 100">' + P.map((p) => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="9" fill="#1b2033"/>').join("") + "</svg>";
+}
+JX.tests.voyage = { BINGO: BINGO, DEVINETTES: DEVINETTES, QUI: QUI };
+function jeuVoyage(el, api) {
+  const ONGL = [["vois", "Je vois…"], ["bingo", "Bingo route"], ["devin", "Devinettes"], ["qui", "Qui suis-je ?"], ["tirage", "Tirage au sort"]];
+  let on = get("voyage-onglet", "vois"), tms = [];
+  el.classList.add("jx-defile");
+  el.innerHTML = '<div class="jx-sub"><div class="jx-onglets" id="vo"></div><div id="vp"></div></div>';
+  const vp = $("#vp", el);
+  ONGL.forEach((o) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip jx-chip"; b.dataset.o = o[0]; b.textContent = o[1]; b.onclick = () => { on = o[0]; set("voyage-onglet", on); tapfx(); monte(); }; $("#vo", el).appendChild(b); });
+  function nettoie() { tms.forEach((t) => { clearTimeout(t); clearInterval(t); }); tms = []; }
+  function monte() {
+    nettoie(); api.stats("");
+    $$("#vo .chip", el).forEach((c) => c.classList.toggle("actif", c.dataset.o === on));
+    vp.innerHTML = ""; ({ vois: pVois, bingo: pBingo, devin: pDevin, qui: pQui, tirage: pTirage }[on] || pVois)();
+  }
+  /* --- Je vois --- */
+  function pVois() {
+    let mode = "surprise", hist = [];
+    vp.innerHTML = '<div class="card jx-gros" id="vg"></div><div class="jx-fb" style="justify-content:center;display:flex;margin-top:12px"><button class="btn" id="vn" type="button" style="min-width:220px;min-height:56px;font-size:18px">Nouvelle idée</button></div><div class="jx-chips" id="vm" style="margin-top:12px"></div><div class="jx-hist" id="vh" style="margin-top:12px"></div>';
+    [["surprise", "Surprise"], ["couleur", "Couleur"], ["lettre", "Lettre"], ["idee", "Idée"]].forEach((m) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip jx-chip" + (m[0] === mode ? " actif" : ""); b.textContent = m[1]; b.onclick = () => { mode = m[0]; $$("#vm .chip", vp).forEach((c) => c.classList.toggle("actif", c === b)); nouveau(); }; $("#vm", vp).appendChild(b); });
+    function nouveau() {
+      const m = mode === "surprise" ? pick(["couleur", "lettre", "idee"]) : mode; let big, txt;
+      if (m === "couleur") { const c = pick(COULEURS); big = '<span class="jx-sw" style="background:' + c[1] + '"></span>' + c[0]; txt = c[0]; }
+      else if (m === "lettre") { const l = pick(LETTRES); big = "la lettre " + l; txt = "lettre " + l; }
+      else { const d = pick(IDEES); big = d; txt = d; }
+      hist.unshift(txt); hist = hist.slice(0, 6);
+      $("#vg", vp).innerHTML = '<div class="jx-mid">Je vois quelque chose' + (m === "couleur" ? " de" : m === "lettre" ? " qui commence par" : "") + '</div><div class="jx-big jx-anim">' + big + '</div><div class="jx-mid">À vous de deviner !</div>';
+      $("#vh", vp).innerHTML = hist.slice(1).map((h) => '<span class="jx-tag">' + esc(h) + "</span>").join(""); tapfx();
+    }
+    $("#vn", vp).onclick = nouveau; nouveau();
+  }
+  /* --- Bingo --- */
+  function lignesBingo(done) {
+    const L4 = []; for (let r = 0; r < 4; r++) L4.push([0, 1, 2, 3].map((c) => r * 4 + c)); for (let c = 0; c < 4; c++) L4.push([0, 1, 2, 3].map((r) => r * 4 + c));
+    L4.push([0, 5, 10, 15], [3, 6, 9, 12]); return L4.filter((l) => l.every((i) => done[i])).length;
+  }
+  JX.tests.lignesBingo = lignesBingo;
+  function pBingo() {
+    let st = get("bingo", null);
+    if (!st || !st.items || st.items.length !== 16) st = { items: melange(BINGO).slice(0, 16), done: Array(16).fill(false) };
+    vp.innerHTML = '<div class="jx-bingo" id="bg" role="group" aria-label="Grille de bingo"></div><div class="jx-rang" style="justify-content:center;margin-top:12px"><span class="jx-tag" id="bl"></span><button class="btn" id="bn" type="button">Nouvelle grille</button></div>';
+    const g = $("#bg", vp);
+    function aff() {
+      g.innerHTML = ""; st.items.forEach((t, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "jx-bc" + (st.done[i] ? " fait" : ""); b.innerHTML = "<span>" + esc(t) + "</span>" + IC.coche; b.setAttribute("aria-pressed", !!st.done[i]);
+        b.onclick = () => { const avant = lignesBingo(st.done); st.done[i] = !st.done[i]; set("bingo", st); tapfx(st.done[i] ? 720 : 400); const ap = lignesBingo(st.done);
+          aff(); if (st.done.every(Boolean)) { L.toast("Grille complète, bravo !"); confetti(vp, 50); bip(988, .4); } else if (ap > avant) { L.toast(ap === 1 ? "Une ligne !" : ap + " lignes !"); confetti(vp, 18); bip(880, .2); } };
+        g.appendChild(b); });
+      const nl = lignesBingo(st.done), nf = st.done.filter(Boolean).length; $("#bl", vp).innerHTML = "Repérés <b>" + nf + "/16</b> · Lignes <b>" + nl + "</b>";
+    }
+    $("#bn", vp).onclick = () => { st = { items: melange(BINGO).slice(0, 16), done: Array(16).fill(false) }; set("bingo", st); tapfx(); aff(); }; aff();
+  }
+  /* --- Devinettes --- */
+  function pDevin() {
+    let paquet = melange(DEVINETTES.map((_, i) => i)), k = -1, vu = false;
+    vp.innerHTML = '<div class="card jx-gros" id="dg"></div><div class="jx-rang" style="justify-content:center;margin-top:12px"><button class="btn btn--ghost" id="dr" type="button" style="min-width:190px">Voir la réponse</button><button class="btn" id="dn" type="button" style="min-width:190px">Suivante</button></div>';
+    function suiv() { k++; if (k >= paquet.length) { paquet = melange(paquet); k = 0; } vu = false; aff(); }
+    function aff() {
+      const d = DEVINETTES[paquet[k]];
+      $("#dg", vp).innerHTML = '<div class="jx-mid">Devinette ' + (k + 1) + "/" + paquet.length + '</div><div class="jx-big jx-anim" style="font-size:clamp(20px,3.6vw,36px)">' + esc(d[0]) + '</div>' + (vu ? '<div class="jx-reveal">' + esc(d[1]) + "</div>" : "");
+      $("#dr", vp).textContent = vu ? "Masquer" : "Voir la réponse";
+    }
+    $("#dr", vp).onclick = () => { vu = !vu; tapfx(); aff(); }; $("#dn", vp).onclick = () => { tapfx(); suiv(); }; suiv();
+  }
+  /* --- Qui suis-je --- */
+  function pQui() {
+    let paquet = melange(QUI.map((_, i) => i)), k = 0, n = 1, rep = false;
+    vp.innerHTML = '<div class="card jx-gros" id="qg" style="align-items:stretch"></div><div class="jx-rang" style="justify-content:center;margin-top:12px"><button class="btn btn--ghost" id="qi" type="button" style="min-width:170px">Indice suivant</button><button class="btn btn--ghost" id="qr2" type="button" style="min-width:170px">Je donne ma langue au chat</button><button class="btn" id="qn2" type="button" style="min-width:170px">Autre mystère</button></div>';
+    function aff() {
+      const q = QUI[paquet[k]];
+      $("#qg", vp).innerHTML = '<div class="jx-mid" style="text-align:center">Un joueur lit les indices, les autres devinent · indice ' + n + "/4</div><ul class=\"jx-indices\" style=\"margin:0 auto\">" + q[1].slice(0, n).map((t) => "<li>" + esc(t) + "</li>").join("") + "</ul>" + (rep ? '<div class="jx-reveal" style="text-align:center">C\'était : ' + esc(q[0]) + "</div>" : "");
+      $("#qi", vp).disabled = n >= 4 || rep; $("#qi", vp).style.opacity = $("#qi", vp).disabled ? .5 : 1;
+    }
+    $("#qi", vp).onclick = () => { if (n < 4) { n++; tapfx(); aff(); } };
+    $("#qr2", vp).onclick = () => { rep = true; n = 4; tapfx(); aff(); };
+    $("#qn2", vp).onclick = () => { k = (k + 1) % paquet.length; n = 1; rep = false; tapfx(); aff(); }; aff();
+  }
+  /* --- Tirage au sort --- */
+  function pTirage() {
+    let sous = "piece", pile = get("tirage-pf", [0, 0]), occ = false, rot = 0;
+    vp.innerHTML = '<div class="jx-onglets" id="to" style="justify-content:center;flex-wrap:wrap"></div><div class="jx-tirage" id="tz"></div>';
+    [["piece", "Pile ou face"], ["de6", "Dé à 6 faces"], ["de20", "Dé à 20 faces"], ["pass", "Choisir un passager"]].forEach((o) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip jx-chip" + (o[0] === sous ? " actif" : ""); b.textContent = o[1]; b.onclick = () => { if (occ) return; sous = o[0]; $$("#to .chip", vp).forEach((c) => c.classList.toggle("actif", c === b)); tapfx(); aff(); }; $("#to", vp).appendChild(b); });
+    const z = $("#tz", vp);
+    function bouton(txt) { return '<button class="btn" id="tgo" type="button" style="min-width:220px;min-height:56px;font-size:18px">' + txt + "</button>"; }
+    function aff() {
+      if (sous === "piece") {
+        z.innerHTML = '<div class="jx-scene"><div class="jx-piece" id="pc"><div class="f"><svg viewBox="0 0 100 100"><path d="M34 74V26h20a14 14 0 0 1 0 28H34" fill="none" stroke="#7a4a00" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="v">' + ic("coin") + "</div></div></div>" +
+          '<div class="jx-sec2" id="tr">Lance la pièce</div>' + bouton("Lancer") + '<div class="jx-fs" id="tt">Pile ' + pile[0] + " · Face " + pile[1] + "</div>";
+        $("#pc", z).style.transform = "rotateY(" + rot + "deg)";
+        $("#tgo", z).onclick = () => {
+          if (occ) return; occ = true; tapfx(); const face = Math.random() < .5; rot = (Math.floor(rot / 360) + 4) * 360 + (face ? 180 : 0);
+          $("#pc", z).parentNode.classList.remove("jx-lance"); void $("#pc", z).offsetWidth; $("#pc", z).parentNode.classList.add("jx-lance"); $("#pc", z).style.transform = "rotateY(" + rot + "deg)"; $("#tr", z).textContent = "…";
+          tms.push(setTimeout(() => { occ = false; pile[face ? 1 : 0]++; set("tirage-pf", pile); $("#tr", z).textContent = face ? "Face !" : "Pile !"; $("#tt", z).textContent = "Pile " + pile[0] + " · Face " + pile[1]; bip(face ? 520 : 700, .2); vib(30); }, reduit ? 60 : 1250));
+        };
+      } else if (sous === "de6") {
+        z.innerHTML = '<div class="jx-scene"><div class="jx-de" id="de">' + pipsSVG(5) + '</div></div><div class="jx-sec2" id="tr">Lance le dé</div>' + bouton("Lancer le dé");
+        $("#tgo", z).onclick = () => roule(6, (n) => { $("#de", z).innerHTML = pipsSVG(n); }, $("#de", z).parentNode, $("#tr", z));
+      } else if (sous === "de20") {
+        z.innerHTML = '<div class="jx-scene"><div class="jx-d20" id="de"><svg viewBox="0 0 100 100"><polygon points="50,4 91,27 91,73 50,96 9,73 9,27" fill="#5a42d6" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linejoin="round"/><path d="M50 4L9 73M50 4l41 69M9 27l82 0M9 73h82M9 27L50 96M91 27L50 96" stroke="#fff" stroke-opacity=".28" stroke-width="1.5" fill="none"/></svg><b id="dn20">20</b></div></div><div class="jx-sec2" id="tr">Lance le dé</div>' + bouton("Lancer le dé");
+        $("#tgo", z).onclick = () => roule(20, (n) => { $("#dn20", z).textContent = n; }, $("#de", z).parentNode, $("#tr", z));
+      } else {
+        const noms = get("tirage-noms", ""), np = get("tirage-n", 3);
+        z.innerHTML = '<div class="jx-pas-ctl"><span class="jx-stepper"><button class="btn btn--sm btn--ghost" id="pm1" type="button" aria-label="Moins">−</button><b id="pn">' + np + '</b><button class="btn btn--sm btn--ghost" id="pp1" type="button" aria-label="Plus">+</button><span class="jx-doux">passagers</span></span><input class="jx-champ" id="pnoms" type="text" placeholder="Prénoms, séparés par une virgule" value="' + esc(noms) + '"></div><div class="jx-pas" id="pl"></div><div class="jx-sec2" id="tr">Qui sera désigné ?</div>' + bouton("Tirer au sort");
+        let n = np;
+        const liste = () => { const t = ($("#pnoms", z).value || "").split(",").map((s) => s.trim()).filter(Boolean); return Array.from({ length: n }, (_, i) => t[i] || "Passager " + (i + 1)); };
+        const rend = () => { $("#pn", z).textContent = n; $("#pl", z).innerHTML = liste().map((t) => '<div class="jx-pa">' + esc(t) + "</div>").join(""); };
+        $("#pm1", z).onclick = () => { if (n > 2) { n--; set("tirage-n", n); rend(); tapfx(); } }; $("#pp1", z).onclick = () => { if (n < 8) { n++; set("tirage-n", n); rend(); tapfx(); } };
+        $("#pnoms", z).oninput = () => { set("tirage-noms", $("#pnoms", z).value); rend(); };
+        rend();
+        $("#tgo", z).onclick = () => {
+          if (occ) return; occ = true; tapfx(); const el2 = $$(".jx-pa", z), cible = alea(n), tours = 2 + alea(2), total = tours * n + cible; let k = 0;
+          el2.forEach((e) => e.classList.remove("elu", "on")); $("#tr", z).textContent = "…";
+          const pas = () => { el2.forEach((e) => e.classList.remove("on")); const cur = k % n; el2[cur].classList.add("on"); bip(400 + cur * 40, .05);
+            if (k >= total) { el2[cur].classList.remove("on"); el2[cur].classList.add("elu"); $("#tr", z).textContent = "C'est " + liste()[cur] + " !"; occ = false; vib(60); confetti(z, 22); return; }
+            k++; tms.push(setTimeout(pas, reduit ? 5 : 70 + Math.pow(k / total, 3) * 380)); };
+          pas();
+        };
+      }
+    }
+    function roule(max, montre, scene, res) {
+      if (occ) return; occ = true; tapfx(); res.textContent = "…"; scene.classList.remove("jx-lance"); void scene.offsetWidth; scene.classList.add("jx-lance");
+      let c = 0; const fin2 = 1 + alea(max); const iv = setInterval(() => { montre(1 + alea(max)); bip(300 + alea(300), .03); if (++c >= (reduit ? 1 : 12)) { clearInterval(iv); montre(fin2); res.textContent = "Résultat : " + fin2; occ = false; vib(40); bip(780, .2); } }, 75);
+      tms.push(iv);
+    }
+    aff();
+  }
+  monte();
+  return { destroy: nettoie };
+}
+
+/* ====== Records ====== */
+const CLES_RECORDS = ["2048", "snake", "snake-libre", "morpion", "memoire", "pfc", "quiz", "pendu"];
+function lignesRecords() {
+  const mo = get("morpion", {}), me = get("memoire", {}), pf = get("pfc", {}), pe = get("pendu", { best: 0, serie: 0, v: 0 });
+  const s = (k) => mo[k] || { a: 0, n: 0, b: 0 };
+  const mm = (k) => me[k] ? fmtT(me[k].t) + " · " + me[k].c + " coups" : "—";
+  const nz = (n) => n ? fmt(n) : "—";
+  return [
+    { ink: 1, id: "2048", nom: "2048", a: "#ffb020", l: [["Meilleur score", nz(get("2048", 0))]] },
+    { ink: 1, id: "snake", nom: "Snake", a: "#2fe39b", l: [["Murs mortels", nz(get("snake", 0))], ["Murs traversables", nz(get("snake-libre", 0))]] },
+    { id: "morpion", nom: "Morpion", a: "#ff4d8d", l: [["Facile (vous · nuls · ordi)", s("ia_facile").a + " · " + s("ia_facile").n + " · " + s("ia_facile").b], ["Moyen", s("ia_moyen").a + " · " + s("ia_moyen").n + " · " + s("ia_moyen").b], ["Impossible", s("ia_impossible").a + " · " + s("ia_impossible").n + " · " + s("ia_impossible").b], ["À deux (X · nuls · O)", s("j2").a + " · " + s("j2").n + " · " + s("j2").b]] },
+    { id: "memoire", nom: "Mémoire", a: "#a77bff", l: [["Petit (12 cartes)", mm("petit")], ["Moyen (16 cartes)", mm("moyen")], ["Grand (24 cartes)", mm("grand")]] },
+    { ink: 1, id: "pfc", nom: "Pierre-feuille-ciseaux", a: "#35d3ff", l: [["Meilleure série classique", nz(pf.classique)], ["Meilleure série Lézard-Spock", nz(pf.ls)]] },
+    { ink: 1, id: "quiz", nom: "Quiz", a: "#ff9d1c", l: [["Meilleur score (points)", nz(get("quiz", 0))]] },
+    { id: "pendu", nom: "Pendu", a: "#ff6b6b", l: [["Meilleure série de victoires", nz(pe.best)], ["Mots trouvés", nz(pe.v)]] }
+  ];
+}
+function jeuRecords(el, api) {
+  el.classList.add("jx-defile"); let confirme = false;
+  function aff() {
+    api.stats("");
+    el.innerHTML = '<div class="jx-rec" id="rr"></div>'; const r = $("#rr", el);
+    lignesRecords().forEach((g) => {
+      const c = document.createElement("div"); c.className = "card jx-recg"; c.style.setProperty("--a", g.a);
+      c.innerHTML = "<h3><i></i>" + esc(g.nom) + "</h3>" + g.l.map((x) => '<div class="jx-rl"><span>' + esc(x[0]) + "</span><span>" + esc(x[1]) + "</span></div>").join(""); r.appendChild(c);
+    });
+    const z = document.createElement("div");
+    if (!confirme) { z.className = "jx-rang"; z.style.justifyContent = "center"; z.innerHTML = '<button class="btn btn--danger" id="rz" type="button">Tout réinitialiser</button>'; r.appendChild(z); $("#rz", z).onclick = () => { confirme = true; tapfx(); aff(); setTimeout(() => { const c = $("#rz2", el); if (c) c.scrollIntoView({ block: "center" }); }, 30); }; }
+    else {
+      z.className = "jx-conf-r"; z.setAttribute("role", "alertdialog");
+      z.innerHTML = '<b>Effacer tous les records et scores ?</b><span class="jx-doux">Cette action est définitive.</span><div class="jx-rang" style="justify-content:center"><button class="btn btn--danger" id="rz2" type="button">Oui, tout effacer</button><button class="btn btn--ghost" id="rz3" type="button">Annuler</button></div>'; r.appendChild(z);
+      $("#rz2", z).onclick = () => { effaceTout(); confirme = false; tapfx(); L.toast("Records effacés"); aff(); }; $("#rz3", z).onclick = () => { confirme = false; tapfx(); aff(); };
+      $("#rz3", z).focus({ preventScroll: true });
+    }
+  }
+  aff();
+}
+function effaceTout() {
+  const vide = { "2048": 0, "snake": 0, "snake-libre": 0, "morpion": {}, "memoire": {}, "pfc": {}, "quiz": 0, "pendu": { best: 0, serie: 0, v: 0 } };
+  CLES_RECORDS.forEach((k) => set(k, vide[k]));
+}
+JX.tests.effaceTout = effaceTout;
+
+/* ====== Menu ====== */
+const A = (s) => '<svg class="jx-art" viewBox="0 0 48 48" aria-hidden="true">' + s + "</svg>";
+const ARTS = {
+  "2048": A('<rect x="5" y="5" width="17" height="17" rx="4"/><rect x="26" y="5" width="17" height="17" rx="4"/><rect x="5" y="26" width="17" height="17" rx="4"/><rect x="26" y="26" width="17" height="17" rx="4"/><text x="13.5" y="18" font-size="12">2</text><text x="34.5" y="18" font-size="12">4</text><text x="13.5" y="39" font-size="12">8</text>'),
+  "snake": A('<path d="M8 38h20a8 8 0 0 0 0-16H20a6 6 0 0 1 0-12h14"/><circle cx="38" cy="10" r="4"/><path d="M38 10h.01" stroke-width="3"/><path d="M8 38h.01" stroke-width="5"/>'),
+  "morpion": A('<path d="M17 5v38M31 5v38M5 17h38M5 31h38"/><path d="M8 8l6 6M14 8l-6 6"/><circle cx="24" cy="24" r="3.6"/><path d="M34 34l6 6M40 34l-6 6"/>'),
+  "memoire": A('<rect x="5" y="9" width="21" height="30" rx="4" transform="rotate(-8 15 24)"/><rect x="22" y="9" width="21" height="30" rx="4" transform="rotate(8 33 24)"/><circle cx="33" cy="24" r="5"/>'),
+  "pfc": A('<path d="M6 30l3-9 6-3 6 4 1 9-5 5-8-1z"/><path d="M27 8h10l5 5v14H27z"/><path d="M37 8v5h5M31 19h7M31 24h7"/><path d="M14 8l9 14M23 8l-9 14"/>'),
+  "quiz": A('<circle cx="24" cy="24" r="19"/><path d="M18 19a6.5 6.5 0 1 1 9 6c-2 1.2-3 2.4-3 5"/><path d="M24 36h.01" stroke-width="4"/>'),
+  "pendu": A('<path d="M6 43h24M14 43V6h20M14 16l10-10M34 6v7"/><circle cx="34" cy="19" r="5"/><path d="M34 24v10M34 27l-6 5M34 27l6 5"/>'),
+  "voyage": A('<path d="M18 8h12l12 34H6z"/><path d="M24 42v-5M24 31v-5M24 20v-4"/><circle cx="39" cy="10" r="4"/><path d="M4 28h6"/>'),
+  "records": A('<path d="M14 6h20v12a10 10 0 0 1-20 0z"/><path d="M14 10H7c0 7 3 10 8 11M34 10h7c0 7-3 10-8 11"/><path d="M24 28v8M16 42h16M18 36h12v6H18z"/>')
+};
+const JEUX = [
+  { id: "2048", nom: "2048", sous: "Glisse et fusionne les tuiles", a: "#ffb020", b: "#c25d00", mount: jeu2048, best: () => get("2048", 0) ? "Meilleur : " + fmt(get("2048", 0)) : "Aucun record" },
+  { id: "snake", nom: "Snake", sous: "Mange sans te mordre la queue", a: "#2fe39b", b: "#0a8a5a", mount: jeuSnake, best: () => { const m = Math.max(get("snake", 0), get("snake-libre", 0)); return m ? "Meilleur : " + m : "Aucun record"; } },
+  { id: "morpion", nom: "Morpion", sous: "Contre l'ordi ou à deux", a: "#ff4d8d", b: "#a8124f", mount: jeuMorpion, best: () => { const o = get("morpion", {}); let t = 0; ["ia_facile", "ia_moyen", "ia_impossible"].forEach((k) => { if (o[k]) t += o[k].a; }); return t ? "Victoires : " + t : "Pas encore de victoire"; } },
+  { id: "memoire", nom: "Mémoire", sous: "Retrouve les paires", a: "#a77bff", b: "#5b2fd1", mount: jeuMemoire, best: () => { const m = get("memoire", {}); const ts = Object.keys(m).map((k) => m[k].t); return ts.length ? "Record : " + fmtT(Math.min.apply(null, ts)) : "Aucun record"; } },
+  { id: "pfc", nom: "Pierre-feuille-ciseaux", sous: "Classique ou Lézard-Spock", a: "#35d3ff", b: "#0a7fb0", mount: jeuPFC, best: () => { const p = get("pfc", {}); const m = Math.max(p.classique || 0, p.ls || 0); return m ? "Meilleure série : " + m : "Aucune série"; } },
+  { id: "quiz", nom: "Quiz", sous: QUIZ.length + " questions de culture générale", a: "#ff9d1c", b: "#c25d00", mount: jeuQuiz, best: () => get("quiz", 0) ? "Meilleur : " + fmt(get("quiz", 0)) + " pts" : "Aucun record" },
+  { id: "pendu", nom: "Pendu", sous: "Devine le mot lettre par lettre", a: "#ff6b6b", b: "#b3001b", mount: jeuPendu, best: () => { const s = get("pendu", { best: 0 }); return s.best ? "Meilleure série : " + s.best : "Aucune série"; } },
+  { id: "voyage", nom: "Jeux de voyage", sous: "Je vois, bingo, devinettes, tirage au sort", a: "#4b86ff", b: "#2347b0", mount: jeuVoyage, best: () => "Sans écran de score" },
+  { ink: 1, id: "records", nom: "Records", sous: "Tous tes meilleurs scores", a: "#ffd23f", b: "#c28a00", mount: jeuRecords, best: () => "Voir le palmarès" }
+];
+function renderMenu() {
+  menuEl.innerHTML = "";
+  JEUX.forEach((g) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "jx-tuile" + (g.ink ? " sombre" : ""); b.style.setProperty("--c", g.a); b.style.setProperty("--a", g.a); b.dataset.id = g.id;
+    const txt = g.best(), p = txt.indexOf(" : "), lab = p > 0 ? txt.slice(0, p) : txt, val = p > 0 ? txt.slice(p + 3) : "";
+    b.innerHTML = '<span class="jx-ico">' + ARTS[g.id] + '</span><span class="jx-txt"><b class="jx-nom">' + esc(g.nom) + '</b><span class="jx-sous">' + esc(g.sous) + '</span>' +
+      '<span class="jx-aff' + (val ? "" : " off") + '"><span class="jx-al">' + esc(lab) + "</span>" + (val ? '<b class="jx-av">' + esc(val) + "</b>" : "") + "</span></span>";
+    b.setAttribute("aria-label", g.nom + " : " + g.sous);
+    b.addEventListener("click", () => { tapfx(); ouvre(g.id); });
+    menuEl.appendChild(b);
+  });
+}
+/* retour d'appui immédiat sur les commandes propres aux jeux (shared.js gère .btn, .chip…) */
+document.addEventListener("pointerdown", (e) => {
+  const t = e.target.closest && e.target.closest(".jx-tuile,.jx-case,.jx-ch,.jx-rep,.jx-k,.jx-bc,.jx-dpad button,.jx-carte");
+  if (!t) return;
+  t.classList.add("is-pressed");
+  const off = () => t.classList.remove("is-pressed");
+  t.addEventListener("pointerup", off, { once: true }); t.addEventListener("pointerleave", off, { once: true }); t.addEventListener("pointercancel", off, { once: true });
+});
+function init() {
+  vue = $("#jx-vue"); corps = $("#jx-corps"); statsEl = $("#jx-stats"); titreEl = $("#jx-vtitre"); menuEl = $("#jx-menu");
+  $("#jx-retour").addEventListener("click", retour);
+  renderMenu();
+  const id = location.hash.slice(1); if (id && JEUX.some((g) => g.id === id)) ouvre(id, true);
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+</body>
+</html>

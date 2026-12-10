@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e15">
+<title>Outils · Lanceur Voiture</title>
+<link rel="stylesheet" href="shared.css">
+<script src="shared.js" defer></script>
+<style>
+  [hidden] { display: none !important; }
+  :root { --ou-sun: #ffb81f; }
+  :root[data-theme="clair"] { --ou-sun: #e08700; }
+
+  /* ---------- Couleur propre à chaque outil ---------- */
+  [data-onglet="meteo"], #p-meteo { --oc: #2563d9; --oc2: #1a45a6; }
+  [data-onglet="nav"], #p-nav { --oc: #0c7a47; --oc2: #085a33; }
+  [data-onglet="sos"], #p-sos { --oc: #d62d1e; --oc2: #a3170c; }
+  [data-onglet="entretien"], #p-entretien { --oc: #bb540a; --oc2: #8e3d05; }
+  [data-onglet="msg"], #p-msg { --oc: #7350e6; --oc2: #5636c2; }
+
+  /* ---------- Structure : hub (par défaut) ---------- */
+  .ou { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+  .ou-side { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
+  .ou-menu { flex: 1 1 auto; max-height: 820px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(120px, 170px) repeat(2, minmax(150px, 1fr)); gap: 14px; }
+  .ou-m { position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 14px; text-align: left; padding: 18px; border: 0; border-radius: var(--r-l);
+    color: #fff; background: linear-gradient(150deg, var(--oc), var(--oc2)); box-shadow: var(--shadow-tile); transition: transform .08s, filter .1s; }
+  .ou-m:active, .ou-m.is-pressed { transform: scale(.97); filter: brightness(1.12); }
+  .ou-m[data-onglet="sos"] { grid-column: 1 / -1; order: -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 18px; }
+  .ou-m__ico { flex: none; width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; background: rgba(255, 255, 255, .22); color: #fff; }
+  .ou-m__ico .ico { font-size: 36px; stroke-width: 1.9; }
+  .ou-m[data-onglet="sos"] .ou-m__ico { width: 80px; height: 80px; border-radius: 24px; }
+  .ou-m[data-onglet="sos"] .ou-m__ico .ico { font-size: 46px; }
+  .ou-m__txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .ou-m__txt b { font-family: var(--font-display); font-weight: 700; font-size: 25px; line-height: 1.1; overflow-wrap: anywhere; }
+  .ou-m[data-onglet="sos"] .ou-m__txt b { font-size: 32px; }
+  .ou-m__txt small { font-size: 16px; font-weight: 500; line-height: 1.3; opacity: .94; overflow-wrap: anywhere; }
+  .ou-m__chev { display: none; flex: none; font-size: 28px; margin-left: auto; opacity: .9; }
+  .ou-m[data-onglet="sos"] .ou-m__chev { display: block; font-size: 38px; }
+  .ou-m[data-dernier="1"]::after { content: "Dernier outil"; position: absolute; top: 12px; right: 14px; padding: 3px 12px; border-radius: 999px; background: rgba(255, 255, 255, .24); font-size: 15px; font-weight: 700; }
+  .ou-m[data-onglet="sos"][data-dernier="1"]::after { top: 10px; }
+
+  /* barre « Retour » (hub) */
+  .ou-stage { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--gap); }
+  .ou-body { flex: 1 1 auto; min-width: 0; container-type: inline-size; container-name: pane; }
+  .ou-bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 14px; margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0; padding: 12px var(--pad); background: var(--bg); border-bottom: 1px solid var(--line); }
+  .ou-bar .btn { flex: none; min-height: 56px; padding: 0 24px 0 16px; font-size: 20px; }
+  .ou-bar .btn .ico { font-size: 28px; }
+  .ou-bar__t { display: flex; align-items: center; gap: 12px; min-width: 0; font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1.1; }
+  .ou-bar__ico { flex: none; width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; color: #fff; background: linear-gradient(150deg, var(--oc), var(--oc2)); }
+  .ou-bar__ico .ico { font-size: 28px; stroke-width: 1.9; }
+  .ou[data-vue="hub"] .ou-stage { display: none; }
+  .ou[data-vue="outil"] .ou-side { display: none; }
+  .ou-panel { display: flex; flex-direction: column; gap: var(--gap); animation: ou-entre .25s ease both; min-width: 0; }
+  @keyframes ou-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* téléphone paysage / écran bas : hub en une rangée */
+  @media (max-height: 560px) and (min-width: 600px) {
+    :root { --pad: 16px; --gap: 14px; }
+    .ou-side .page-head { display: none; }
+    .ou-menu { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); max-height: 230px; align-self: stretch; }
+    .ou-m, .ou-m[data-onglet="sos"] { grid-column: auto; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 14px; gap: 8px; }
+    .ou-m[data-onglet="sos"] { order: -1; }
+    .ou-m__ico, .ou-m[data-onglet="sos"] .ou-m__ico { width: 56px; height: 56px; border-radius: 18px; }
+    .ou-m__ico .ico, .ou-m[data-onglet="sos"] .ou-m__ico .ico { font-size: 32px; }
+    .ou-m__txt small, .ou-m__chev, .ou-m[data-onglet="sos"] .ou-m__chev { display: none; }
+    .ou-m__txt b, .ou-m[data-onglet="sos"] .ou-m__txt b { font-size: 21px; }
+    .ou-m[data-dernier="1"]::after { top: 8px; right: 8px; font-size: 14px; padding: 2px 9px; }
+    .ou-bar { padding-block: 8px; }
+    .ou-bar .btn { min-height: 52px; }
+    .ou-bar__ico { width: 44px; height: 44px; }
+  }
+  @media (max-width: 520px) {
+    .ou-menu { grid-template-rows: minmax(110px, 150px) repeat(2, minmax(150px, 1fr)); gap: 12px; }
+    .ou-m { padding: 16px; }
+    .ou-m__txt b { font-size: 23px; }
+    .ou-m[data-onglet="sos"] .ou-m__txt b { font-size: 28px; }
+    .ou-bar__t { font-size: 23px; }
+    .ou-bar .btn { padding: 0 18px 0 12px; }
+  }
+
+  /* ---------- Tablette paysage : maître-détail ---------- */
+  @media (min-width: 1000px) and (min-height: 561px) {
+    .ou { flex-direction: row; align-items: flex-start; gap: 24px; }
+    .ou[data-vue="hub"] .ou-stage, .ou[data-vue="outil"] .ou-side { display: flex; }
+    .ou-side { flex: 0 0 280px; position: sticky; top: 16px; height: calc(100dvh - 32px); }
+    .ou-side .page-head p { display: none; }
+    .ou-menu { display: flex; flex-direction: column; gap: 12px; max-height: none; }
+    .ou-m, .ou-m[data-onglet="sos"] { order: 0; flex: 1 1 0; min-height: 84px; max-height: 128px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 16px; padding: 12px 16px 12px 12px;
+      color: var(--text); background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 2px solid var(--line); box-shadow: none; }
+    .ou-m[data-onglet="sos"] { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); }
+    .ou-m__ico, .ou-m[data-onglet="sos"] .ou-m__ico { width: 60px; height: 60px; border-radius: 19px; background: linear-gradient(150deg, var(--oc), var(--oc2)); box-shadow: 0 5px 12px color-mix(in srgb, var(--oc) 35%, transparent); }
+    .ou-m__ico .ico, .ou-m[data-onglet="sos"] .ou-m__ico .ico { font-size: 34px; }
+    .ou-m__txt b, .ou-m[data-onglet="sos"] .ou-m__txt b { font-size: 23px; }
+    .ou-m__txt small { color: var(--text-2); opacity: 1; font-size: 15px; }
+    .ou-m__chev, .ou-m[data-onglet="sos"] .ou-m__chev { display: none; }
+    .ou-m[aria-selected="true"] { color: #fff; border-color: transparent; background: linear-gradient(150deg, var(--oc), var(--oc2)); box-shadow: 0 12px 26px color-mix(in srgb, var(--oc) 42%, transparent); }
+    .ou-m[aria-selected="true"] .ou-m__ico { background: rgba(255, 255, 255, .24); box-shadow: none; }
+    .ou-m[aria-selected="true"] .ou-m__txt small { color: #fff; opacity: .95; }
+    .ou-m[data-dernier="1"]::after { display: none; }
+    .ou-stage { flex: 1 1 0; }
+    .ou-bar { display: none; }
+    .main { padding-block: 16px; }
+  }
+
+  /* ---------- Éléments communs ---------- */
+  .main h2, .ou-modal h2 { font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1.15; margin: 0 0 14px; color: var(--text); }
+  .ou-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .ou-tete h2 { margin: 0; flex: 1 1 auto; min-width: 0; }
+  .ou-tete .btn { flex: none; }
+  .ou-note { font-size: 16px; color: var(--text-2); line-height: 1.45; margin: 12px 0 0; overflow-wrap: anywhere; }
+  .ou-vide { color: var(--text-2); font-size: 17px; padding: 8px 2px; margin: 0; }
+  .ou-lab { font-weight: 600; font-size: 16px; color: var(--text-2); }
+  .btn, .pill { max-width: 100%; }
+  a.btn { text-decoration: none; text-align: center; }
+  .btn.ou-bloc { display: flex; width: 100%; }
+  .btn .ico { flex: none; font-size: 24px; }
+  .pill.ou-ex { min-height: 28px; padding: 0 10px; font-size: 15px; font-weight: 600; color: var(--text-2); vertical-align: middle; }
+  .pill.ou-ex::before { display: none; }
+  .btn:disabled { opacity: .5; }
+  .ou-cols { display: flex; flex-direction: column; gap: var(--gap); }
+  .ou-cols > * { min-width: 0; }
+  @container pane (min-width: 1000px) {
+    .ou-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .ou-span { grid-column: 1 / -1; }
+  }
+
+  /* ---------- Champs ---------- */
+  .ou-champ { min-width: 0; }
+  .ou-champ > span { font-weight: 600; font-size: 16px; color: var(--text-2); margin: 0 0 0 4px; }
+  .field input, .field textarea { width: 100%; min-width: 0; }
+  .field input::placeholder, .field textarea::placeholder { color: var(--text-3); font-weight: 500; }
+  .field input[type="search"] { -webkit-appearance: none; appearance: none; }
+  .field input[readonly] { color: var(--text-2); }
+  .field textarea { padding: 14px 18px; border-radius: var(--r-m); border: 2px solid var(--line); background: var(--surface-2); color: var(--text); font: 600 19px/1.35 var(--font-text); resize: vertical; }
+  .field textarea:focus { border-color: var(--accent); outline: 0; }
+  textarea.ou-export { min-height: 160px; font-size: 16px; font-weight: 500; line-height: 1.45; }
+  .seg button { transition: transform .08s, background .12s; }
+  .seg button:active, .seg button.is-pressed { transform: scale(.96); }
+
+  /* ---------- Météo ---------- */
+  .ou-mbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  #m-slots { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; max-width: 100%; min-width: 0; }
+  #m-slots .seg { max-width: 100%; padding: 3px; }
+  #m-slots .seg button { min-height: 56px; min-width: 0; padding: 0 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 19px; }
+  .ou-rech { position: relative; flex: 1 1 190px; min-width: 0; }
+  .ou-sugg { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 8px); margin: 0; padding: 8px; list-style: none;
+    background: var(--surface-3); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--shadow); max-height: 300px; overflow: auto; }
+  .ou-sugg button { width: 100%; text-align: left; font: 600 19px var(--font-text); color: var(--text); background: none; border: 0; padding: 10px 14px; min-height: var(--touch); border-radius: var(--r-s); }
+  .ou-sugg button:hover, .ou-sugg button:focus-visible, .ou-sugg button:active { background: var(--accent-soft); }
+  .ou-sugg small { display: block; color: var(--text-2); font-size: 15px; font-weight: 500; }
+  #m-msg { margin: 0; }
+  .ou-mbar .btn { padding: 0 20px; }
+  @container pane (max-width: 800px) {
+    #m-rafr { width: var(--touch); padding: 0; }
+    #m-rafr .ou-bl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  }
+  @container pane (max-width: 700px) {
+    #m-geo { width: var(--touch); padding: 0; }
+    #m-geo .ou-bl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .ou-rech { flex: 1 1 120px; }
+  }
+  .ou-alertes { display: grid; gap: 10px; }
+  .ou-alertes .alert { padding: 10px 16px 10px 12px; gap: 14px; }
+  .ou-alertes .alert__ico { width: 46px; height: 46px; }
+  .ou-alertes .alert__ico .ico { font-size: 28px; }
+  .ou-alertes .alert__txt b { font-size: 20px; line-height: 1.15; overflow-wrap: anywhere; }
+  .ou-alertes .alert__txt span { font-size: 16px; line-height: 1.3; display: block; }
+  .ou-hors { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 14px 20px; border-radius: var(--r-l); border: 2px dashed var(--line); background: var(--surface); }
+  .ou-hors b { display: block; font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+  .ou-hors span { color: var(--text-2); font-size: 16px; }
+  #m-out { display: flex; flex-direction: column; gap: 12px; }
+  .ou-mgrid { display: flex; flex-direction: column; gap: 12px; }
+  #p-meteo { gap: 12px; }
+
+  .wi { fill: none; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; stroke: var(--text); }
+  .wi .w-s { stroke: var(--ou-sun); }
+  .wi circle.w-s { fill: color-mix(in srgb, var(--ou-sun) 28%, transparent); }
+  .wi .w-p { stroke: var(--accent); }
+  .wi .w-n { stroke: var(--text); fill: var(--wi-fond, var(--surface)); }
+  .wi .w-n2 { stroke: var(--text-3); fill: var(--wi-fond, var(--surface)); }
+  .wi .w-l { stroke: var(--text); }
+  .wi .w-f { stroke: var(--text-3); }
+  .wi .w-e { stroke: var(--ou-sun); fill: var(--ou-sun); stroke-width: 2; }
+  .ou-now { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(190px, 230px); gap: clamp(14px, 2.4vw, 32px); align-items: center; --wi-fond: var(--surface-2); padding: 10px 22px;
+    background: radial-gradient(520px 300px at 0 0, var(--accent-soft), transparent 70%), linear-gradient(180deg, var(--surface-2), var(--surface)); }
+  .ou-now .ou-ico { width: 124px; height: 124px; display: block; }
+  .ou-lieunom { overflow-wrap: anywhere; font-family: var(--font-display); font-weight: 600; font-size: 22px; line-height: 1.15; color: var(--text-2); }
+  .ou-temp { font-size: 100px; display: flex; align-items: flex-start; margin-top: 4px; }
+  .ou-temp sup { font-size: .32em; font-weight: 600; margin: .14em 0 0 6px; color: var(--accent); letter-spacing: 0; }
+  .ou-cond { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 1.1; margin-top: 6px; }
+  .ou-cond .pill { min-height: 36px; font-size: 16px; padding: 0 14px 0 12px; }
+  .ou-stats { display: grid; gap: 8px; }
+  .ou-stats .stat { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 16px; }
+  .ou-stats .stat span { font-size: 17px; }
+  .ou-stats .stat b { font-size: 30px; }
+  .ou-heures, .ou-j5 { padding: 10px 12px; --wi-fond: var(--surface-2); }
+  .ou-frise { position: relative; display: flex; gap: 8px; overflow-x: auto; padding: 0 0 4px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+  .ou-h { flex: 1 0 74px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 6px; border-radius: var(--r-m); background: var(--surface-2); border: 1px solid var(--line); }
+  .ou-h:first-child { background: var(--accent-soft); border-color: var(--accent); }
+  .ou-h svg { width: 38px; height: 38px; }
+  .ou-h .ou-hh { font-weight: 700; font-size: 16px; color: var(--text-2); }
+  .ou-h:first-child .ou-hh { color: var(--accent); }
+  .ou-h .bignum { font-size: 26px; letter-spacing: 0; }
+  .ou-h small { font-weight: 600; font-size: 15px; color: var(--text-2); }
+  .ou-h small.fort { color: var(--accent); font-weight: 800; }
+  .ou-jours { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; --wi-fond: var(--surface-2); }
+  .ou-j { display: grid; grid-template-columns: auto 1fr; align-items: center; justify-items: center; column-gap: 6px; row-gap: 4px; padding: 8px 8px 8px; text-align: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-m); }
+  .ou-j.auj { border-color: var(--accent); background: var(--accent-soft); }
+  .ou-j .ou-jn { grid-column: 1 / -1; font-family: var(--font-display); font-weight: 700; font-size: 18px; line-height: 1.1; }
+  .ou-j svg { width: 40px; height: 40px; }
+  .ou-j .ou-tt { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .ou-j .ou-hi { font-size: 28px; letter-spacing: 0; line-height: 1; }
+  .ou-j .ou-lo { font-size: 20px; color: var(--text-2); letter-spacing: 0; line-height: 1; }
+  .ou-rg { grid-column: 1 / -1; position: relative; width: 100%; height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+  .ou-rg i { position: absolute; top: 0; bottom: 0; background: var(--accent); border-radius: 999px; }
+  .ou-j .ou-pl { grid-column: 1 / -1; font-weight: 700; font-size: 15px; color: var(--accent); }
+  .ou-meteo-load { padding: 48px 10px; text-align: center; color: var(--text-2); font-size: 18px; }
+  .ou-spin { width: 38px; height: 38px; margin: 0 auto 14px; border-radius: 50%; border: 4px solid var(--surface-3); border-top-color: var(--accent); animation: ou-tourne 1s linear infinite; }
+  @keyframes ou-tourne { to { transform: rotate(360deg); } }
+  .ou-rayons { transform-origin: 32px 32px; animation: ou-tourne 40s linear infinite; }
+  .ou-nuage { animation: ou-flotte 6s ease-in-out infinite alternate; }
+  .ou-goutte { animation: ou-tombe 1.2s ease-in infinite; }
+  .ou-goutte:nth-child(2) { animation-delay: .3s; } .ou-goutte:nth-child(3) { animation-delay: .6s; }
+  .ou-eclair { animation: ou-flash 2.4s ease-in-out infinite; }
+  @keyframes ou-flotte { from { transform: translateX(-1.5px); } to { transform: translateX(1.5px); } }
+  @keyframes ou-tombe { 0% { transform: translateY(-3px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(5px); opacity: 0; } }
+  @keyframes ou-flash { 0%, 70%, 100% { opacity: 1; } 78% { opacity: .35; } 86% { opacity: 1; } }
+  @container pane (max-width: 640px) {
+    .ou-now { grid-template-columns: auto minmax(0, 1fr); padding: 16px 18px; }
+    .ou-now .ou-ico { width: 96px; height: 96px; }
+    .ou-temp { font-size: 92px; }
+    .ou-cond { font-size: 24px; }
+    .ou-stats { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ou-stats .stat { flex-direction: column; align-items: flex-start; gap: 0; padding: 8px 12px; }
+    .ou-stats .stat b { font-size: 26px; }
+    .ou-jours { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+  }
+  @container pane (min-width: 641px) and (max-width: 700px) {
+    .ou-now { grid-template-columns: auto minmax(0, 1fr) 190px; }
+    .ou-temp { font-size: 96px; }
+  }
+
+  /* ---------- Navigation ---------- */
+  .ou-dest { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+  .ou-dest .field input { min-height: 68px; font-size: 22px; }
+  .ou-dest .btn { min-height: 68px; font-size: 22px; padding: 0 38px; }
+  .ou-appnote { margin: 12px 0 0; }
+  .ou-dsts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 12px; }
+  .ou-dst { display: flex; align-items: stretch; min-width: 0; border-radius: var(--r-l); background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; }
+  .ou-dst__go { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 8px 12px 12px; min-height: 96px; transition: transform .08s, background .1s; }
+  .ou-dst__go:active, .ou-dst__go.is-pressed { background: var(--surface-3); }
+  .ou-dst__ico { --c: var(--accent); flex: none; width: 68px; height: 68px; border-radius: 22px; display: grid; place-items: center; color: #fff; box-shadow: var(--shadow-tile);
+    background: linear-gradient(155deg, color-mix(in srgb, var(--c) 78%, #fff) 0%, var(--c) 52%, color-mix(in srgb, var(--c) 82%, #000) 100%); }
+  .ou-dst__ico .ico { font-size: 36px; stroke-width: 1.9; }
+  .ou-dst__txt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .ou-dst__txt b { font-family: var(--font-display); font-weight: 700; font-size: 23px; line-height: 1.1; overflow-wrap: anywhere; }
+  .ou-dst__txt small { font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--text-2); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ou-dst__txt .pill { display: flex; width: max-content; margin: 0 0 3px; }
+  .ou-dst__edit { flex: none; width: 60px; display: grid; place-items: center; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--text-2); transition: background .1s; }
+  .ou-dst__edit:active, .ou-dst__edit.is-pressed { background: var(--surface-3); }
+  .ou-dst__edit .ico { font-size: 26px; }
+  .ou-dst.ou-ajout { background: transparent; border: 3px dashed color-mix(in srgb, var(--text-3) 65%, transparent); box-shadow: none; align-items: center; justify-content: flex-start; gap: 14px; padding: 12px; min-height: 96px; text-align: left; color: var(--text-2); font-family: var(--font-display); font-weight: 700; font-size: 21px; }
+  .ou-ajout .ou-dst__ico { background: var(--surface-3); color: var(--text); box-shadow: none; }
+  .ou-prox { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 10px; }
+  .ou-liens { display: grid; gap: 10px; }
+  .ou-prox .row, .ou-liens .row { min-height: 64px; }
+  .ou-prox .row__txt b, .ou-liens .row__txt b { font-size: 18px; }
+  .ou-icsel { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .ou-icsel button { min-height: var(--touch); border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface-2); display: grid; place-items: center; color: var(--text); transition: transform .08s; }
+  .ou-icsel button:active { transform: scale(.94); }
+  .ou-icsel button .ico { font-size: 26px; }
+  .ou-icsel button[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+
+  /* ---------- SOS & Panne ---------- */
+  .ou-urg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+  .ou-num { position: relative; grid-column: span 2; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 150px; padding: 18px 20px; border-radius: var(--r-l);
+    color: var(--text); background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform .08s, filter .1s; }
+  .ou-num:nth-child(n+5) { grid-column: span 3; min-height: 120px; }
+  .ou-num:active, .ou-num.is-pressed { transform: scale(.97); filter: brightness(1.12); }
+  .ou-num b { font-family: var(--font-display); font-weight: 700; font-size: clamp(56px, 7vw, 76px); line-height: .9; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--danger); }
+  .ou-num .ou-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .ou-num .ou-tx span { font-weight: 700; font-size: 20px; line-height: 1.15; }
+  .ou-num .ou-tx small { color: var(--text-2); font-size: 16px; line-height: 1.3; }
+  .ou-num .ou-tel { position: absolute; top: 16px; right: 18px; width: 30px; height: 30px; fill: none; stroke: var(--danger); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+  .ou-num.principal { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: clamp(20px, 4vw, 52px); min-height: 190px; padding: 22px 30px;
+    background: linear-gradient(155deg, #f65c50, #c8271b); border-color: transparent; color: #fff; box-shadow: 0 14px 30px color-mix(in srgb, var(--danger) 42%, transparent); }
+  .ou-num.principal b { color: #fff; font-size: clamp(120px, 17vw, 176px); }
+  .ou-num.principal .ou-tx span { font-family: var(--font-display); font-size: clamp(28px, 3.6vw, 40px); }
+  .ou-num.principal .ou-tx small { color: #fff; font-size: 19px; }
+  .ou-num.principal .ou-tel { stroke: #fff; width: 52px; height: 52px; top: 22px; right: 28px; }
+  @container pane (max-width: 600px) {
+    .ou-urg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .ou-num { grid-column: span 1; min-height: 0; padding: 14px 12px; gap: 6px; align-items: flex-start; }
+    .ou-num:nth-child(n+5) { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 18px; min-height: 0; }
+    .ou-num:nth-child(n+5) b { font-size: 48px; }
+    .ou-num:nth-child(n+2):nth-child(-n+4) small { display: none; }
+    .ou-num:nth-child(n+2):nth-child(-n+4) b { font-size: 56px; }
+    .ou-num:nth-child(n+2):nth-child(-n+4) .ou-tx span { font-size: 17px; }
+    .ou-num:nth-child(n+2):nth-child(-n+4) .ou-tel { display: none; }
+    .ou-num.principal { flex-direction: column; align-items: flex-start; gap: 8px; min-height: 0; padding: 18px 20px; }
+    .ou-num.principal b { font-size: 112px; }
+    .ou-num.principal .ou-tel { width: 40px; height: 40px; top: 18px; right: 20px; }
+    .ou-num:nth-child(n+5) .ou-tel { position: static; margin-left: auto; flex: none; }
+  }
+  .ou-coords { display: grid; margin: 16px 0 0; padding: 4px 18px; border-radius: var(--r-m); background: var(--surface-2); border: 1px solid var(--line); }
+  .ou-cg { display: flex; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .ou-cg:last-child { border-bottom: 0; }
+  .ou-cg .ou-lab { width: 40px; flex: none; color: var(--accent); }
+  .ou-cg .bignum { font-size: clamp(38px, 5vw, 52px); overflow-wrap: anywhere; letter-spacing: -.01em; line-height: 1; }
+  .ou-rang { display: flex; gap: 12px; flex-wrap: wrap; }
+  .ou-rang .btn { flex: 1 1 140px; }
+  .ou-etapes { counter-reset: e; margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .ou-et { counter-increment: e; }
+  .ou-et label { display: grid; grid-template-columns: 40px minmax(0, 1fr) 44px; gap: 14px; align-items: center; min-height: 68px; padding: 10px 14px 10px 12px; cursor: pointer;
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-m); position: relative; transition: transform .08s, background .1s; }
+  .ou-et label:active { transform: scale(.985); background: var(--surface-3); }
+  .ou-et input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .ou-pn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 21px; color: #fff; background: var(--oc, var(--accent)); }
+  .ou-pn::before { content: counter(e); }
+  .ou-et .ou-tx { font-size: 18px; line-height: 1.4; overflow-wrap: anywhere; }
+  .ou-cb { width: 44px; height: 44px; border-radius: 13px; border: 3px solid var(--text-3); background: var(--surface); position: relative; }
+  .ou-et input:checked ~ .ou-cb { background: var(--ok); border-color: var(--ok); }
+  .ou-et input:checked ~ .ou-cb::after { content: ""; position: absolute; left: 14px; top: 6px; width: 11px; height: 21px; border: solid #04230f; border-width: 0 4px 4px 0; transform: rotate(45deg); }
+  .ou-et input:checked ~ .ou-tx { color: var(--text-2); text-decoration: line-through; }
+  .ou-et input:checked ~ .ou-pn { background: var(--surface-3); color: var(--text); }
+  .ou-et input:focus-visible ~ .ou-cb { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .ou-aides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; align-items: start; }
+  details.ou-aide { border-radius: var(--r-l); background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+  details.ou-aide summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 10px 18px 10px 14px; font-family: var(--font-display); font-weight: 700; font-size: 22px; transition: background .1s; }
+  details.ou-aide summary:active { background: var(--surface-3); }
+  details.ou-aide summary::-webkit-details-marker { display: none; }
+  details.ou-aide summary::after { content: ""; margin-left: auto; flex: none; width: 12px; height: 12px; border-right: 3px solid var(--accent); border-bottom: 3px solid var(--accent); transform: rotate(45deg); transition: transform .2s; }
+  details.ou-aide[open] summary::after { transform: rotate(-135deg); }
+  details.ou-aide[open] { border-color: var(--oc, var(--accent)); }
+  .ou-aide-ic { flex: none; width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: var(--danger-soft); color: var(--danger); }
+  .ou-aide-ic .ico { font-size: 26px; }
+  details.ou-aide .ou-etapes { padding: 4px 14px 14px; }
+  details.ou-aide .ou-et label { background: var(--surface); }
+  .ou-attention { margin: 0 14px 14px; padding: 14px 16px; border-radius: var(--r-m); font-size: 16px; line-height: 1.45; background: var(--warn-soft); border: 2px solid color-mix(in srgb, var(--warn) 55%, transparent); }
+
+  /* ---------- Entretien ---------- */
+  .ou-kmrang { display: grid; grid-template-columns: minmax(260px, 440px) minmax(0, 1fr); gap: 16px 28px; align-items: end; }
+  .ou-kmin { position: relative; }
+  .ou-kmin input { font-family: var(--font-display); font-weight: 700; font-size: 42px; min-height: 76px; padding: 8px 76px 8px 20px; letter-spacing: 0; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+  .ou-kmin input::-webkit-outer-spin-button, .ou-kmin input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .ou-kmin em { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); font-style: normal; font-family: var(--font-display); font-weight: 600; font-size: 22px; color: var(--accent); pointer-events: none; }
+  .ou-resume { display: flex; gap: 10px; flex-wrap: wrap; }
+  .ou-resume .pill { min-height: 52px; font-size: 19px; padding: 0 20px 0 16px; }
+  .ou-rap { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; }
+  .ou-r { --k: var(--ok); display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 16px 20px; background: color-mix(in srgb, var(--k) 9%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--k) 40%, var(--line)); border-left: 10px solid var(--k); border-radius: var(--r-l); min-width: 0; }
+  .ou-r.alerte { --k: var(--warn); } .ou-r.danger { --k: var(--danger); }
+  .ou-r .gauge { height: 14px; margin: 2px 0 0; }
+  .ou-r .gauge__fill { background: var(--k); }
+  .ou-rt { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+  .ou-rt h3 { margin: 0; flex: 1 1 140px; min-width: 0; font-family: var(--font-display); font-weight: 700; font-size: 23px; line-height: 1.15; overflow-wrap: anywhere; }
+  .ou-rt .pill { min-height: 38px; font-size: 17px; padding: 0 14px 0 12px; }
+  .ou-rv { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .ou-rv .bignum { font-size: 60px; color: var(--k); letter-spacing: -.02em; line-height: 1; }
+  .ou-rv .unit { font-size: 19px; }
+  .ou-rd { margin: 0; color: var(--text-2); font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+  .ou-rd .pill { margin-right: 6px; }
+  .ou-acts { display: grid; grid-template-columns: 1fr 1.25fr 1.3fr; gap: 8px; margin-top: 4px; }
+  .ou-acts .btn { padding: 0 6px; font-size: 17px; }
+  .ou-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .ou-carnet { display: grid; }
+  .ou-c { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto auto; gap: 8px 18px; align-items: center; padding: 14px 2px; border-top: 1px solid var(--line); }
+  .ou-cd { text-align: center; line-height: 1; padding: 8px 0; border-radius: var(--r-s); background: var(--surface-2); border: 1px solid var(--line); }
+  .ou-cd .bignum { display: block; font-size: 32px; letter-spacing: 0; line-height: 1; }
+  .ou-cd .ou-lab { font-size: 15px; }
+  .ou-ct { min-width: 0; }
+  .ou-ct b { display: block; font-size: 19px; overflow-wrap: anywhere; }
+  .ou-ct small { display: block; color: var(--text-2); font-size: 16px; margin-top: 2px; }
+  .ou-c .ou-cout { font-family: var(--font-display); font-weight: 700; font-size: 28px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ou-total { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; padding: 14px 20px; border-radius: var(--r-m); background: var(--accent-soft); }
+  .ou-total .ou-lab { font-size: 18px; color: var(--text); }
+  .ou-total .bignum { font-size: 40px; color: var(--accent); letter-spacing: -.01em; line-height: 1; }
+  @container pane (max-width: 760px) {
+    .ou-kmrang { grid-template-columns: minmax(0, 1fr); }
+  }
+  @container pane (max-width: 600px) {
+    .ou-c { grid-template-columns: 72px minmax(0, 1fr) auto; }
+    .ou-cd { grid-row: 1 / 3; }
+    .ou-ct { grid-column: 2 / 4; }
+    .ou-c .ou-cout { grid-column: 2; }
+    .ou-c > .btn { grid-column: 3; }
+    .ou-2 { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* ---------- Messages ---------- */
+  .ou-msgs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ou-msg { display: grid; align-content: space-between; gap: 14px; padding: 16px; background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-left: 8px solid var(--oc); border-radius: var(--r-l); }
+  .ou-msg q { quotes: none; font-family: var(--font-display); font-size: 23px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  .ou-acts3 { display: grid; grid-template-columns: 1.7fr 1fr 1fr; gap: 8px; }
+  .ou-acts3 .btn { padding: 0 8px; font-size: 17px; }
+  .ou-acts3 a.btn { background: var(--oc); color: #fff; }
+  .ou-contact { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 16px; background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-left: 8px solid var(--ok); border-radius: var(--r-l); }
+  .ou-ci { min-width: 0; }
+  .ou-contact b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 22px; overflow-wrap: anywhere; }
+  .ou-contact .ou-tel-n { display: block; font-family: var(--font-display); font-weight: 600; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; margin-top: 2px; }
+  .ou-contact .btn { font-size: 19px; }
+  .ou-contact a.btn { background: var(--ok); color: #04230f; }
+  .ou-msg > * { min-width: 0; }
+  @container pane (min-width: 640px) {
+    .ou-msg { grid-template-columns: minmax(0, 1fr) minmax(300px, 390px); align-items: center; gap: 18px; }
+  }
+  @container pane (min-width: 1100px) {
+    .ou-msgs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ou-msg { grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 14px; }
+  }
+  @container pane (max-width: 600px) {
+    .ou-acts3 { grid-template-columns: 1fr 1fr; }
+    .ou-acts3 a.btn { grid-column: 1 / -1; }
+    .ou-contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .ou-ci { grid-column: 1 / -1; }
+  }
+
+  /* ---------- Fenêtre de saisie ---------- */
+  .ou-fond { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 14px; background: rgba(4, 7, 12, .72); animation: ou-entre .2s ease both; }
+  .ou-modal { width: min(560px, 100%); max-height: calc(100dvh - 28px); overflow: auto; padding: 24px; background: var(--surface); border-color: var(--line); }
+  .ou-modal h2 { font-size: 26px; margin-bottom: 16px; }
+  .ou-form { display: grid; gap: 14px; }
+  .ou-pied { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; margin-top: 20px; }
+  @media (max-width: 640px) {
+    .card { padding: 16px; }
+    .ou-dest { grid-template-columns: minmax(0, 1fr); }
+    .ou-dest .btn { padding: 0 20px; }
+    .ou-et label { grid-template-columns: 36px minmax(0, 1fr) 40px; gap: 10px; padding: 10px; }
+    .ou-pn { width: 36px; height: 36px; }
+    .ou-cb { width: 40px; height: 40px; }
+    .ou-et input:checked ~ .ou-cb::after { left: 12px; top: 5px; }
+    .ou-modal { padding: 18px; }
+    .ou-total .bignum { font-size: 34px; }
+    .ou-acts .btn { font-size: 16px; }
+  }
+  @media (orientation: landscape) and (max-height: 540px) {
+    .ou-modal { padding: 14px 20px; }
+    .ou-modal h2 { margin-bottom: 8px; font-size: 22px; }
+    .ou-form { gap: 8px; }
+    .ou-pied { margin-top: 12px; }
+    .ou-num.principal { min-height: 128px; }
+    .ou-num { min-height: 120px; }
+    .ou-now .ou-ico { width: 96px; height: 96px; }
+    .ou-temp { font-size: 88px; }
+  }
+  /* téléphone paysage : « Retour » en colonne à gauche, météo compacte */
+  @media (max-height: 560px) and (min-width: 600px) {
+    .ou[data-vue="outil"] .ou-stage { flex-direction: row; align-items: flex-start; gap: 14px; }
+    .ou-bar { position: sticky; top: 0; flex: 0 0 132px; flex-direction: column; align-items: stretch; gap: 12px; margin: 0; padding: 0; border: 0; background: transparent; }
+    .ou-bar .btn { padding: 0 14px 0 8px; justify-content: flex-start; }
+    .ou-bar__t { flex-direction: column; align-items: flex-start; gap: 8px; font-size: 20px; }
+    .ou-now { grid-template-columns: auto minmax(0, 1fr) 176px; padding: 8px 16px; gap: 14px; }
+    .ou-now .ou-ico { width: 84px; height: 84px; }
+    .ou-temp { font-size: 76px; }
+    .ou-cond { font-size: 22px; margin-top: 2px; }
+    .ou-stats { grid-column: auto; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .ou-stats .stat { flex-direction: row; align-items: baseline; gap: 10px; padding: 5px 12px; }
+    .ou-stats .stat b { font-size: 24px; }
+    .ou-lieunom { font-size: 18px; }
+  }
+  @media (min-width: 700px) and (max-width: 999px) and (min-height: 561px) {
+    .ou-menu { gap: 18px; grid-template-rows: minmax(150px, 190px) repeat(2, minmax(200px, 1fr)); }
+    .ou-m { padding: 24px; }
+    .ou-m__ico { width: 88px; height: 88px; border-radius: 28px; }
+    .ou-m__ico .ico { font-size: 50px; }
+    .ou-m__txt b { font-size: 32px; }
+    .ou-m__txt small { font-size: 18px; }
+    .ou-m[data-onglet="sos"] .ou-m__ico { width: 104px; height: 104px; border-radius: 32px; }
+    .ou-m[data-onglet="sos"] .ou-m__ico .ico { font-size: 60px; }
+    .ou-m[data-onglet="sos"] .ou-m__txt b { font-size: 42px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ou-rayons, .ou-nuage, .ou-goutte, .ou-eclair, .ou-spin, .ou-panel, .ou-fond { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app"><main class="main">
+ <div class="ou" id="ou" data-vue="hub">
+  <aside class="ou-side">
+    <header class="page-head">
+      <div class="page-head__txt">
+        <h1>Outils</h1>
+        <p>Météo, navigation, secours, entretien et messages rapides</p>
+      </div>
+    </header>
+    <div class="ou-menu" id="ou-menu" role="tablist" aria-label="Outils" aria-orientation="vertical">
+      <button type="button" class="ou-m" role="tab" id="t-meteo" data-onglet="meteo" aria-controls="p-meteo" aria-selected="false"><span class="ou-m__ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.2 11 3.5 3.5 0 0 0 7 18z"/></svg></span><span class="ou-m__txt"><b>Météo</b><small id="ou-sub-meteo">Prévisions et alertes route</small></span><svg class="ico ou-m__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="ou-m" role="tab" id="t-nav" data-onglet="nav" aria-controls="p-nav" aria-selected="false" tabindex="-1"><span class="ou-m__ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 17-7-4-7 4z"/></svg></span><span class="ou-m__txt"><b>Navigation</b><small id="ou-sub-nav">Waze, Maps, lieux proches</small></span><svg class="ico ou-m__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="ou-m" role="tab" id="t-sos" data-onglet="sos" aria-controls="p-sos" aria-selected="false" tabindex="-1"><span class="ou-m__ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/></svg></span><span class="ou-m__txt"><b>SOS &amp; Panne</b><small id="ou-sub-sos">112 et aide-mémoire</small></span><svg class="ico ou-m__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="ou-m" role="tab" id="t-entretien" data-onglet="entretien" aria-controls="p-entretien" aria-selected="false" tabindex="-1"><span class="ou-m__ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.2a4 4 0 0 0 4.9 4.9l-9.6 9.6a2.2 2.2 0 0 1-3.1-3.1l9.6-9.6a4 4 0 0 0-1.8-1.8z"/></svg></span><span class="ou-m__txt"><b>Entretien</b><small id="ou-sub-entretien">Échéances et carnet</small></span><svg class="ico ou-m__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="ou-m" role="tab" id="t-msg" data-onglet="msg" aria-controls="p-msg" aria-selected="false" tabindex="-1"><span class="ou-m__ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/></svg></span><span class="ou-m__txt"><b>Messages</b><small id="ou-sub-msg">SMS et appels rapides</small></span><svg class="ico ou-m__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </aside>
+
+  <div class="ou-stage" id="ou-stage" data-onglet-cur="meteo">
+    <div class="ou-bar" id="ou-bar">
+      <button type="button" class="btn btn--ghost" id="ou-retour"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Retour</button>
+      <span class="ou-bar__t"><span class="ou-bar__ico" id="ou-bar-ico" aria-hidden="true"></span><span id="ou-titre">Météo</span></span>
+    </div>
+    <div class="ou-body">
+
+  <!-- MÉTÉO -->
+  <section class="ou-panel" id="p-meteo" role="tabpanel" aria-labelledby="t-meteo" hidden>
+    <div class="ou-mbar">
+      <div id="m-slots"></div>
+      <div class="ou-rech field">
+        <input type="search" id="m-q" placeholder="Chercher une ville…" autocomplete="off" aria-label="Chercher une ville">
+        <ul class="ou-sugg" id="m-sugg" hidden></ul>
+      </div>
+      <button class="btn btn--ghost" id="m-geo" type="button" aria-label="Ma position" title="Ma position"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span class="ou-bl">Ma position</span></button>
+      <button class="btn btn--ghost" id="m-rafr" type="button" aria-label="Actualiser" title="Actualiser"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.2M4 5v4h4M4 13a8 8 0 0 0 14.500 4.200M20 19v-4h-4"/></svg><span class="ou-bl">Actualiser</span></button>
+    </div>
+    <div class="ou-note" id="m-msg" hidden></div>
+    <div id="m-out"></div>
+  </section>
+
+  <!-- NAVIGATION -->
+  <section class="ou-panel" id="p-nav" role="tabpanel" aria-labelledby="t-nav" hidden>
+    <div class="ou-cols">
+      <div class="card ou-span">
+        <div class="ou-tete"><h2>Destinations rapides</h2><div class="seg" id="n-app" role="group" aria-label="Application de navigation"></div></div>
+        <div class="ou-dsts" id="n-tuiles"></div>
+        <p class="ou-note ou-appnote" id="n-note"></p>
+      </div>
+      <div class="card ou-span">
+        <h2>Autre destination</h2>
+        <div class="ou-dest">
+          <div class="field"><input type="text" id="n-q" placeholder="Adresse, lieu ou ville" aria-label="Destination" autocomplete="off"></div>
+          <button class="btn" id="n-go" type="button">Y aller</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>À proximité</h2>
+        <div class="ou-prox" id="n-prox"></div>
+        <p class="ou-note">Ouvre Google Maps autour de ta position actuelle.</p>
+      </div>
+      <div class="card">
+        <h2>Infos route</h2>
+        <div class="ou-liens">
+          <a class="row" href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener"><span class="row__ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v16M4 21h11M7 8h5M14 9h2.5a1.5 1.5 0 0 1 1.5 1.500v6a1.500 1.500 0 0 0 3 0V8l-3-3"/></svg></span><span class="row__txt"><b>Prix des carburants</b></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+          <a class="row" href="https://www.bison-fute.gouv.fr/" target="_blank" rel="noopener"><span class="row__ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20L9 4M21 20L15 4M12 6v3M12 12v3M12 18v2"/></svg></span><span class="row__txt"><b>Trafic Bison Futé</b></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOS -->
+  <section class="ou-panel" id="p-sos" role="tabpanel" aria-labelledby="t-sos" hidden>
+    <div class="ou-cols">
+      <div class="card ou-span">
+        <h2>Numéros d'urgence</h2>
+        <div class="ou-urg" id="s-urg"></div>
+        <p class="ou-note">Ces numéros sont gratuits. Si le lien d'appel est bloqué, compose le numéro à la main.</p>
+      </div>
+      <div class="card ou-pos">
+        <h2>Ma position</h2>
+        <p class="ou-note" style="margin:0 0 14px">À dicter aux secours : latitude et longitude.</p>
+        <button class="btn ou-bloc" id="s-pos" type="button">Obtenir ma position</button>
+        <div id="s-posout" aria-live="polite"></div>
+      </div>
+      <div class="card">
+        <h2>Sur autoroute ou voie rapide</h2>
+        <ol class="ou-etapes" id="s-auto"></ol>
+      </div>
+      <div class="card ou-span">
+        <h2>Aide-mémoire pas à pas</h2>
+        <div class="ou-aides" id="s-aide"></div>
+        <p class="ou-note">Ces fiches sont des repères généraux. Consulte la notice de ton véhicule et, en cas de doute, appelle un professionnel ou ton assistance.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ENTRETIEN -->
+  <section class="ou-panel" id="p-entretien" role="tabpanel" aria-labelledby="t-entretien" hidden>
+    <div class="ou-cols">
+      <div class="card ou-span">
+        <div class="ou-kmrang">
+          <label class="field ou-champ"><span>Kilométrage actuel</span><div class="ou-kmin"><input type="number" inputmode="numeric" id="e-km" min="0" step="1" placeholder="84 200"><em>km</em></div></label>
+          <div class="ou-resume" id="e-resume"></div>
+        </div>
+      </div>
+      <div class="card ou-span">
+        <div class="ou-tete"><h2>Rappels</h2><button class="btn" data-act="rap-add" type="button">Ajouter un rappel</button></div>
+        <div class="ou-rap" id="e-rap"></div>
+      </div>
+      <div class="card ou-span">
+        <div class="ou-tete"><h2>Carnet d'interventions</h2><button class="btn" data-act="car-add" type="button">Ajouter une intervention</button></div>
+        <div class="ou-carnet" id="e-car"></div>
+        <div class="ou-total" id="e-total"></div>
+      </div>
+      <div class="card ou-span">
+        <div class="ou-tete"><h2>Export texte</h2><button class="btn btn--ghost" data-act="exp" type="button">Générer et copier</button></div>
+        <div class="field"><textarea class="ou-export" id="e-exp" readonly aria-label="Récapitulatif" placeholder="Touche « Générer et copier » pour obtenir le récapitulatif."></textarea></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MESSAGES -->
+  <section class="ou-panel" id="p-msg" role="tabpanel" aria-labelledby="t-msg" hidden>
+    <div class="ou-cols">
+      <div class="card ou-span">
+        <div class="ou-tete"><h2>Messages rapides</h2><button class="btn" data-act="msg-add" type="button">Ajouter</button></div>
+        <div class="ou-msgs" id="g-msgs"></div>
+        <p class="ou-note">Le bouton SMS ouvre ton appli de messages avec le texte prêt. S'il est bloqué, utilise Copier.</p>
+      </div>
+      <div class="card ou-span">
+        <div class="ou-tete"><h2>Appels rapides</h2><button class="btn" data-act="ct-add" type="button">Ajouter</button></div>
+        <div class="ou-msgs" id="g-ct"></div>
+        <p class="ou-note">Le numéro reste toujours affiché, au cas où l'appel direct est bloqué.</p>
+      </div>
+    </div>
+  </section>
+    </div>
+  </div>
+ </div>
+</main></div>
+
+<script>
+(function () {
+  "use strict";
+  var DEMO = /[?&]demo=1/.test(location.search);
+  var P = "lanceur-outils-";
+  function L() { return window.Lanceur || { lis: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, sauve: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, toast: function () {}, tap: function () {} }; }
+  function lis(k, d) { return L().lis(P + k, d); }
+  function sauve(k, v) { L().sauve(P + k, v); }
+  function toast(t) { L().toast(t); }
+  function tap() { try { L().tap(); } catch (e) {} }
+  function $(s, r) { return (r || document).querySelector(s); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function ouvre(url) { try { var w = window.open(url, "_blank", "noopener"); if (!w) location.href = url; } catch (e) { location.href = url; } }
+  function cleanTel(t) { return String(t).replace(/[^\d+]/g, ""); }
+
+  /* ---------- dates ---------- */
+  function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function parse(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function aujourdhui() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function ecart(s) { return Math.round((parse(s) - aujourdhui()) / 864e5); }
+  function plusJours(n) { var d = aujourdhui(); d.setDate(d.getDate() + n); return iso(d); }
+  function plusMois(s, n) { var d = parse(s); var j = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); var max = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(j, max)); return iso(d); }
+  function dateFr(s) { return parse(s).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }); }
+  function nb(n) { return Number(n).toLocaleString("fr-FR"); }
+  function euro(n) { return Number(n).toLocaleString("fr-FR", { style: "currency", currency: "EUR" }); }
+
+  /* ---------- copie avec repli ---------- */
+  function selectionne(el) {
+    try {
+      if (el.select) { el.focus(); el.select(); if (el.setSelectionRange) el.setSelectionRange(0, 99999); return; }
+      var r = document.createRange(); r.selectNodeContents(el); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    } catch (e) {}
+  }
+  function copie(txt, el) {
+    function repli() {
+      try {
+        var ta = document.createElement("textarea"); ta.value = txt; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, 99999);
+        var ok = document.execCommand("copy"); ta.remove();
+        if (ok) { toast("Copié"); return; }
+      } catch (e) {}
+      if (el) selectionne(el);
+      toast("Sélectionne le texte puis copie-le");
+    }
+    try {
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(txt).then(function () { toast("Copié"); }, repli); return; }
+    } catch (e) {}
+    repli();
+  }
+
+  /* ---------- modale ---------- */
+  function modal(titre, corps, onOk, okLabel) {
+    var fond = document.createElement("div"); fond.className = "ou-fond";
+    fond.innerHTML = '<form class="card ou-modal" role="dialog" aria-modal="true" aria-label="' + esc(titre) + '"><h2>' + esc(titre) + '</h2><div class="ou-form">' + corps + '</div>' +
+      '<div class="ou-pied"><button type="button" class="btn btn--ghost" data-x="1">Annuler</button>' + (onOk ? '<button type="submit" class="btn">' + esc(okLabel || "Enregistrer") + "</button>" : "") + "</div></form>";
+    var prev = document.activeElement;
+    function ferme() { fond.remove(); document.removeEventListener("keydown", cle); if (prev && prev.focus) try { prev.focus(); } catch (e) {} }
+    function cle(e) { if (e.key === "Escape") ferme(); }
+    fond.addEventListener("click", function (e) { if (e.target === fond || e.target.getAttribute("data-x")) ferme(); });
+    fond.firstChild.addEventListener("submit", function (e) { e.preventDefault(); if (onOk && onOk(fond.firstChild) !== false) ferme(); });
+    document.addEventListener("keydown", cle);
+    document.body.appendChild(fond);
+    var f = fond.querySelector("input,textarea,select,button"); if (f && f.type !== "number") try { f.focus(); } catch (e) {}
+    return { ferme: ferme, el: fond };
+  }
+  function ch(label, nom, type, val, extra) {
+    return '<label class="field ou-champ"><span>' + esc(label) + '</span><input type="' + type + '" name="' + nom + '" value="' + esc(val == null ? "" : val) + '" ' + (extra || "") + "></label>";
+  }
+  function val(root, nom) { var e = root.elements[nom]; return e ? e.value.trim() : ""; }
+
+  /* ============ OUTILS : hub / maître-détail ============ */
+  var onglets = ["meteo", "nav", "sos", "entretien", "msg"];
+  var TITRES = { meteo: "Météo", nav: "Navigation", sos: "SOS & Panne", entretien: "Entretien", msg: "Messages" };
+  var inited = {};
+  var OU = $("#ou"), MENU = $("#ou-menu");
+  var SPLIT = window.matchMedia ? window.matchMedia("(min-width:1000px) and (min-height:561px)") : { matches: true };
+  var cur = null, vue = "hub";
+  function split() { return !!SPLIT.matches; }
+  function visible(nom) { return cur === nom && (vue === "outil" || split()); }
+  function btns() { return Array.prototype.slice.call(MENU.querySelectorAll(".ou-m")); }
+  function majMenu() {
+    var montreOutil = vue === "outil" || split(), dernier = lis("onglet", null);
+    btns().forEach(function (c) {
+      var n = c.getAttribute("data-onglet"), a = montreOutil && n === cur;
+      c.setAttribute("aria-selected", a ? "true" : "false");
+      c.setAttribute("tabindex", (cur ? n === cur : n === "meteo") ? "0" : "-1");
+      if (!split() && vue === "hub" && n === dernier) c.setAttribute("data-dernier", "1"); else c.removeAttribute("data-dernier");
+    });
+    OU.setAttribute("data-vue", montreOutil ? "outil" : "hub");
+  }
+  function montre(nom, opt) {
+    opt = opt || {};
+    if (onglets.indexOf(nom) < 0) nom = "meteo";
+    cur = nom; vue = "outil";
+    onglets.forEach(function (o) { $("#p-" + o).hidden = o !== nom; });
+    var st = $("#ou-stage"); st.setAttribute("data-onglet-cur", nom);
+    var bar = $("#ou-bar"); bar.setAttribute("data-onglet", nom);
+    $("#ou-titre").textContent = TITRES[nom];
+    $("#ou-bar-ico").innerHTML = $("#t-" + nom + " .ou-m__ico").innerHTML;
+    sauve("onglet", nom);
+    majMenu();
+    if (!inited[nom]) { inited[nom] = true; ({ meteo: initMeteo, nav: initNav, sos: initSos, entretien: initEntretien, msg: initMsg })[nom](); }
+    if (opt.pousse && !split()) { try { history.pushState({ ou: nom }, "", location.pathname + location.search + "#" + nom); } catch (e) {} }
+    else if (!opt.sans && split()) { try { history.replaceState(history.state, "", location.pathname + location.search + "#" + nom); } catch (e) {} }
+    if (!opt.sans && !split()) { try { window.scrollTo(0, 0); } catch (e) {} if (opt.focus !== false) { var r = $("#ou-retour"); if (r) r.focus({ preventScroll: true }); } }
+  }
+  function montreHub(focusNom) {
+    vue = "hub"; majMenu();
+    try { window.scrollTo(0, 0); } catch (e) {}
+    if (focusNom) { var b = $("#t-" + focusNom); if (b) b.focus({ preventScroll: true }); }
+  }
+  MENU.addEventListener("click", function (e) {
+    var b = e.target.closest(".ou-m"); if (!b) return;
+    tap(); montre(b.getAttribute("data-onglet"), { pousse: true });
+  });
+  MENU.addEventListener("keydown", function (e) {
+    var k = e.key, l = btns(), i = l.indexOf(document.activeElement), j;
+    if (i < 0) return;
+    if (k === "ArrowDown" || k === "ArrowRight") j = (i + 1) % l.length;
+    else if (k === "ArrowUp" || k === "ArrowLeft") j = (i + l.length - 1) % l.length;
+    else if (k === "Home") j = 0; else if (k === "End") j = l.length - 1; else return;
+    e.preventDefault();
+    l.forEach(function (x, n) { x.setAttribute("tabindex", n === j ? "0" : "-1"); });
+    l[j].focus();
+    if (split()) montre(l[j].getAttribute("data-onglet"), { sans: false });
+  });
+  $("#ou-retour").addEventListener("click", function () {
+    tap(); var n = cur;
+    if (history.state && history.state.ou) history.back(); else { montreHub(n); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+  });
+  window.addEventListener("popstate", function () {
+    var h = (location.hash || "").replace("#", "");
+    if (onglets.indexOf(h) >= 0) { if (h !== cur || vue !== "outil") montre(h, { sans: true }); }
+    else if (split()) { montre(cur || lis("onglet", "meteo"), { sans: true }); }
+    else montreHub(cur);
+  });
+  function surMode() { if (split()) { if (vue === "hub" || !cur) montre(cur || lis("onglet", "meteo"), { sans: true }); else majMenu(); } else majMenu(); }
+  if (SPLIT.addEventListener) SPLIT.addEventListener("change", surMode); else if (SPLIT.addListener) SPLIT.addListener(surMode);
+  function majSubs() {
+    try {
+      var c = lis("meteo-ici", null);
+      if (c && c.data && c.data.current && c.lieu) $("#ou-sub-meteo").textContent = c.lieu.nom + " · " + arrondi(c.data.current.temperature_2m) + "°";
+      var l = (E && E.rap || []).map(function (r) { return statut(r).niv; });
+      var nr = l.filter(function (x) { return x === 0; }).length, nb1 = l.filter(function (x) { return x === 1; }).length;
+      $("#ou-sub-entretien").textContent = nr ? nr + (nr > 1 ? " rappels en retard" : " rappel en retard") : nb1 ? nb1 + (nb1 > 1 ? " échéances proches" : " échéance proche") : "Tout est à jour";
+    } catch (e) {}
+  }
+
+  /* ============ MÉTÉO ============ */
+  var CODES = {
+    0: ["Ciel dégagé", "soleil"], 1: ["Plutôt dégagé", "soleil"], 2: ["Éclaircies", "mixte"], 3: ["Couvert", "nuage"],
+    45: ["Brouillard", "brouillard"], 48: ["Brouillard givrant", "brouillard"],
+    51: ["Bruine légère", "pluie"], 53: ["Bruine", "pluie"], 55: ["Bruine dense", "pluie"], 56: ["Bruine verglaçante", "pluie"], 57: ["Bruine verglaçante", "pluie"],
+    61: ["Pluie faible", "pluie"], 63: ["Pluie", "pluie"], 65: ["Pluie forte", "pluie"], 66: ["Pluie verglaçante", "pluie"], 67: ["Pluie verglaçante forte", "pluie"],
+    71: ["Neige faible", "neige"], 73: ["Neige", "neige"], 75: ["Neige forte", "neige"], 77: ["Grains de neige", "neige"],
+    80: ["Averses", "pluie"], 81: ["Averses fortes", "pluie"], 82: ["Averses violentes", "pluie"], 85: ["Averses de neige", "neige"], 86: ["Fortes averses de neige", "neige"],
+    95: ["Orage", "orage"], 96: ["Orage et grêle", "orage"], 99: ["Orage violent et grêle", "orage"]
+  };
+  function codeInfo(c) { return CODES[c] || ["Variable", "nuage"]; }
+  var NUAGE = "M19 47h27a10.5 10.5 0 0 0 1.8-20.8A14.5 14.5 0 0 0 20.2 29 9 9 0 0 0 19 47z";
+  function wIcon(code, nuit) {
+    var k = codeInfo(code)[1], s = "";
+    var soleil = '<g class="ou-rayons w-s"><path d="M32 6v6M32 52v6M6 32h6M52 32h6M13.6 13.6l4.2 4.2M46.2 46.2l4.2 4.2M13.6 50.4l4.2-4.2M46.2 17.8l4.2-4.2"/></g><circle class="w-s" cx="32" cy="32" r="11"/>';
+    var lune = '<path class="w-l" d="M41 12a21 21 0 1 0 11 33A17 17 0 0 1 41 12z"/>';
+    var nuage = function (sombre, dx, dy, sc) { return '<g class="ou-nuage" transform="translate(' + (dx || 0) + " " + (dy || 0) + ") scale(" + (sc || 1) + ')"><path class="' + (sombre ? "w-n2" : "w-n") + '" d="' + NUAGE + '"/></g>'; };
+    var gouttes = function () { var o = "<g>", xs = [24, 33, 42]; for (var i = 0; i < 3; i++) o += '<path class="ou-goutte w-p" d="M' + (xs[i] - 2) + " 52l-2.4 6" + '"/>'; return o + "</g>"; };
+    if (k === "soleil") s = nuit ? lune : soleil;
+    else if (k === "mixte") s = (nuit ? '<g transform="translate(-6 -6) scale(.8)">' + lune + "</g>" : '<g transform="translate(-8 -9) scale(.78)">' + soleil + "</g>") + nuage(false, 2, 3, .95);
+    else if (k === "nuage") s = nuage(true, -3, -6, .85) + nuage(false, 4, 4, .98);
+    else if (k === "brouillard") s = nuage(false, 0, -8, .95) + '<path class="w-f" d="M14 46h30M20 53h32M12 59h26"/>';
+    else if (k === "pluie") s = nuage(true, 0, -6, 1) + gouttes();
+    else if (k === "neige") s = nuage(false, 0, -6, 1) + '<g class="w-p"><circle cx="24" cy="53" r="2"/><circle cx="34" cy="57" r="2"/><circle cx="44" cy="52" r="2"/></g>';
+    else if (k === "orage") s = nuage(true, 0, -7, 1) + '<path class="ou-eclair w-e" d="M35 42l-8 12h6l-3 9 12-14h-6l4-7z"/>';
+    return '<svg class="wi ou-ico" viewBox="0 0 64 64" role="img" aria-label="' + esc(codeInfo(code)[0]) + '">' + s + "</svg>";
+  }
+  function wIconPetit(code, nuit) { return wIcon(code, nuit).replace(' class="ou-ico"', ""); }
+
+  var M = { slot: "ici", lieux: lis("lieux", { ici: { nom: "Paris", lat: 48.8566, lon: 2.3522, defaut: true }, dest: null }), timer: null };
+  function sauveLieux() { sauve("lieux", M.lieux); }
+
+  function lt(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + "T" + String(d.getHours()).padStart(2, "0") + ":00"; }
+  function demoData(lieu, slot) {
+    var froid = slot === "dest", now = new Date(); now.setMinutes(0, 0, 0);
+    var h = { time: [], temperature_2m: [], precipitation_probability: [], weather_code: [] };
+    var seq = froid ? [73, 73, 71, 71, 3, 3, 71, 71, 3, 2, 2, 3] : [63, 61, 61, 3, 3, 2, 2, 1, 1, 2, 80, 61];
+    for (var i = 0; i < 48; i++) {
+      var d = new Date(now.getTime() + i * 36e5), hr = d.getHours();
+      h.time.push(lt(d));
+      h.temperature_2m.push(Math.round(((froid ? 0.5 : 11) + 4 * Math.sin((hr - 9) / 24 * Math.PI * 2)) * 10) / 10);
+      h.precipitation_probability.push(i < 12 ? (froid ? 70 - i * 3 : [85, 70, 60, 30, 20, 10, 5, 0, 0, 10, 50, 65][i]) : 20);
+      h.weather_code.push(i < 12 ? seq[i] : 3);
+    }
+    var jc = froid ? [73, 71, 3, 2, 0, 3, 71] : [63, 3, 2, 0, 80, 95, 1];
+    var dj = { time: [], weather_code: jc, temperature_2m_max: [], temperature_2m_min: [], precipitation_probability_max: [] };
+    for (var j = 0; j < 7; j++) {
+      var dd = new Date(now.getTime() + j * 864e5);
+      dj.time.push(iso(dd));
+      dj.temperature_2m_max.push((froid ? 2 : 14) + [0, 1, 3, 4, 2, -1, 3][j]);
+      dj.temperature_2m_min.push((froid ? -4 : 6) + [0, 1, 0, 1, 2, 0, 1][j]);
+      dj.precipitation_probability_max.push([85, 30, 15, 5, 60, 80, 10][j]);
+    }
+    return { current: { time: h.time[0], temperature_2m: h.temperature_2m[0], apparent_temperature: Math.round((h.temperature_2m[0] - (froid ? 5 : 3)) * 10) / 10, weather_code: h.weather_code[0], wind_speed_10m: froid ? 18 : 54, precipitation: froid ? 0.6 : 2.4 }, hourly: h, daily: dj };
+  }
+  function pause(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function jget(url) {
+    var ctl = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 10000);
+    return fetch(url, ctl ? { signal: ctl.signal } : undefined).then(function (r) { clearTimeout(to); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }, function (e) { clearTimeout(to); throw e; });
+  }
+  function chargeMeteo(lieu, slot) {
+    if (DEMO) return pause(250).then(function () { return demoData(lieu, slot); });
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=" + lieu.lat + "&longitude=" + lieu.lon +
+      "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation&hourly=temperature_2m,precipitation_probability,weather_code" +
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto";
+    return jget(url);
+  }
+
+  var ICO_ALERTE = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>';
+  function alertes(d) {
+    var a = [], c = d.current, h = d.hourly, i0 = indexMaint(d), n = Math.min(h.time.length, i0 + 12), pluieForte = false, verglas = false, brouillard = false, orage = false, i;
+    var forts = [65, 67, 81, 82, 86, 75, 95, 96, 99];
+    var prec = function (code, p) { return (code >= 51 && code <= 67) || (code >= 71 && code <= 86) || code >= 95 || (p || 0) >= 50; };
+    if (c.precipitation >= 4 || forts.indexOf(c.weather_code) >= 0 && c.weather_code < 71) pluieForte = true;
+    for (i = i0; i < n; i++) {
+      var code = h.weather_code[i], t = h.temperature_2m[i], p = h.precipitation_probability[i];
+      if (code === 65 || code === 67 || code === 82 || code === 81) pluieForte = true;
+      if (t <= 1 && prec(code, p)) verglas = true;
+      if (i < i0 + 4 && (code === 45 || code === 48)) brouillard = true;
+      if (code >= 95) orage = true;
+    }
+    if (c.temperature_2m <= 1 && (c.precipitation > 0 || prec(c.weather_code, 0))) verglas = true;
+    if (c.weather_code === 45 || c.weather_code === 48) brouillard = true;
+    if (verglas) a.push(["danger", "Risque de verglas", "Température proche de 0 °C avec précipitations prévues. Réduis ta vitesse, évite les freinages brusques."]);
+    if (orage) a.push(["danger", "Orage possible", "Visibilité et adhérence réduites. Garde de la distance, évite de t'arrêter sous les arbres."]);
+    if (pluieForte) a.push(["alerte", "Pluie forte", "Allonge les distances de sécurité, allume les feux et attention à l'aquaplanage."]);
+    if (c.wind_speed_10m >= 50) a.push([c.wind_speed_10m >= 70 ? "danger" : "alerte", "Vent fort : " + Math.round(c.wind_speed_10m) + " km/h", "Tiens bien le volant, méfie-toi des rafales sur les ponts et en sortie de tunnel."]);
+    if (brouillard) a.push(["alerte", "Brouillard", "Feux de croisement et antibrouillards si la visibilité est inférieure à 50 m. Garde tes distances."]);
+    return a;
+  }
+  function indexMaint(d) {
+    var t = (d.current.time || "").slice(0, 13) + ":00", i = d.hourly.time.findIndex(function (x) { return x >= t; });
+    return i < 0 ? 0 : i;
+  }
+  function jourFr(s, i) { return i === 0 ? "Aujourd'hui" : parse(s).toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", ""); }
+  function arrondi(n) { return Math.round(n); }
+
+  function rendMeteo(d, lieu, info) {
+    var c = d.current, h = d.hourly, i0 = indexMaint(d), out = "";
+    var nuitC = (function () { var hr = +(c.time || "T12").slice(11, 13); return hr < 7 || hr >= 21; })();
+    if (info && info.hors) {
+      out += '<div class="ou-hors"><div><b>Météo indisponible hors connexion</b><span>' + (info.ts ? "Dernières données enregistrées le " + new Date(info.ts).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + "." : "") + "</span></div>" +
+        '<button class="btn btn--ghost" data-act="m-retry" type="button">Réessayer</button></div>';
+    }
+    var al = alertes(d);
+    if (al.length) out += '<div class="ou-alertes" role="alert">' + al.map(function (a) { return '<div class="alert' + (a[0] === "danger" ? " alert--danger" : "") + '"><span class="alert__ico">' + ICO_ALERTE + '</span><div class="alert__txt"><b>' + esc(a[1]) + "</b><span>" + esc(a[2]) + "</span></div></div>"; }).join("") + "</div>";
+    out += '<div class="ou-mgrid">';
+    out += '<div class="card ou-now">' + wIcon(c.weather_code, nuitC) + '<div style="min-width:0"><div class="ou-lieunom">' + esc(lieu.nom) + (info && info.demo ? " · démo" : "") + '</div><div class="bignum ou-temp">' + arrondi(c.temperature_2m) + "<sup>°C</sup></div>" +
+      '<div class="ou-cond">' + esc(codeInfo(c.weather_code)[0]) + (al.length ? "" : '<span class="pill pill--ok">Conditions normales</span>') + '</div></div><div class="ou-stats"><div class="stat"><span>Ressenti</span><b>' + arrondi(c.apparent_temperature) + "<small>°C</small></b></div><div class=\"stat\"><span>Vent</span><b>" + arrondi(c.wind_speed_10m) + "<small>km/h</small></b></div><div class=\"stat\"><span>Pluie</span><b>" + (Math.round(c.precipitation * 10) / 10).toString().replace(".", ",") + "<small>mm</small></b></div></div></div>";
+    out += '<div class="card ou-heures" role="region" aria-label="Prochaines 12 heures"><div class="ou-frise">';
+    for (var i = i0; i < Math.min(h.time.length, i0 + 12); i++) {
+      var hr = +h.time[i].slice(11, 13), nuit = hr < 7 || hr >= 21, pp = h.precipitation_probability[i] || 0;
+      out += '<div class="ou-h"><span class="ou-hh">' + (i === i0 ? "Maint." : hr + " h") + "</span>" + wIconPetit(h.weather_code[i], nuit) + '<span class="bignum">' + arrondi(h.temperature_2m[i]) + '°</span><small' + (pp >= 50 ? ' class="fort"' : "") + '><span class="sr">Pluie </span>' + pp + " %</small></div>";
+    }
+    out += "</div></div>";
+    var dj = d.daily, mn = Math.min.apply(null, dj.temperature_2m_min.slice(0, 5)), mx = Math.max.apply(null, dj.temperature_2m_max.slice(0, 5));
+    out += '<div class="card ou-j5" role="region" aria-label="Prévisions sur 5 jours"><div class="ou-jours">';
+    for (var j = 0; j < Math.min(5, dj.time.length); j++) {
+      var lo = dj.temperature_2m_min[j], hi = dj.temperature_2m_max[j], span = Math.max(1, mx - mn);
+      out += '<div class="ou-j' + (j === 0 ? " auj" : "") + '"><span class="ou-jn">' + esc(jourFr(dj.time[j], j)) + "</span>" + wIconPetit(dj.weather_code[j], false) + '<span class="ou-tt"><span class="bignum ou-hi">' + arrondi(hi) + '°</span><span class="bignum ou-lo">' + arrondi(lo) + '°</span></span><span class="ou-rg" aria-hidden="true"><i style="left:' + ((lo - mn) / span * 100).toFixed(1) + "%;right:" + ((mx - hi) / span * 100).toFixed(1) + '%"></i></span><span class="ou-pl">Pluie ' + (dj.precipitation_probability_max[j] || 0) + " %</span></div>";
+    }
+    out += "</div></div></div>";
+    return out;
+  }
+  function slotsHtml() {
+    var d = M.lieux.dest;
+    return '<div class="seg"><button aria-pressed="' + (M.slot === "ici") + '" data-act="m-slot" data-s="ici" type="button">' + esc(M.lieux.ici.nom) + "</button>" +
+      '<button aria-pressed="' + (M.slot === "dest") + '" data-act="m-slot" data-s="dest" type="button">' + (d ? "Destination : " + esc(d.nom) : "+ Destination") + "</button></div>" +
+      (M.slot === "dest" && d ? '<button class="btn btn--ghost" data-act="m-deldest" type="button">Retirer</button>' : "");
+  }
+  var reqId = 0;
+  function majMeteo() {
+    $("#m-slots").innerHTML = slotsHtml();
+    var out = $("#m-out"), lieu = M.lieux[M.slot];
+    $("#m-q").placeholder = M.slot === "dest" ? "Chercher la ville de destination…" : "Changer de ville…";
+    if (!lieu) { out.innerHTML = '<div class="card"><h2>Destination</h2><p class="ou-vide">Cherche une ville ci-dessus pour comparer la météo de ton trajet.</p></div>'; return; }
+    var my = ++reqId, cleCache = "meteo-" + M.slot;
+    out.innerHTML = '<div class="card ou-meteo-load"><div class="ou-spin"></div>Chargement de la météo…</div>';
+    chargeMeteo(lieu, M.slot).then(function (d) {
+      if (my !== reqId) return;
+      sauve(cleCache, { ts: Date.now(), lieu: lieu, data: d });
+      if (M.slot === "ici") majSubs();
+      out.innerHTML = rendMeteo(d, lieu, { demo: DEMO });
+    }).catch(function () {
+      if (my !== reqId) return;
+      var c = lis(cleCache, null);
+      if (c && c.data && c.lieu && c.lieu.nom === lieu.nom) out.innerHTML = rendMeteo(c.data, lieu, { hors: true, ts: c.ts });
+      else out.innerHTML = '<div class="ou-hors" style="border-style:solid;margin:0"><div><b>Météo indisponible hors connexion</b><span>Aucune donnée en mémoire pour ' + esc(lieu.nom) + ". Vérifie ta connexion.</span></div><button class=\"btn btn--ghost\" data-act=\"m-retry\" type=\"button\">Réessayer</button></div>";
+    });
+  }
+  var DEMO_VILLES = [["Lyon", "Rhône", 45.764, 4.8357], ["Paris", "Île-de-France", 48.8566, 2.3522], ["Marseille", "Bouches-du-Rhône", 43.2965, 5.3698], ["Annecy", "Haute-Savoie", 45.8992, 6.1294], ["Lille", "Nord", 50.6292, 3.0573], ["Bordeaux", "Gironde", 44.8378, -0.5792], ["Toulouse", "Haute-Garonne", 43.6047, 1.4442]];
+  function cherche(q) {
+    if (DEMO) { var n = q.toLowerCase(); return pause(120).then(function () { return DEMO_VILLES.filter(function (v) { return v[0].toLowerCase().indexOf(n) === 0; }).map(function (v) { return { nom: v[0], reg: v[1], lat: v[2], lon: v[3] }; }); }); }
+    return jget("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(q) + "&count=6&language=fr").then(function (r) {
+      return (r.results || []).map(function (x) { return { nom: x.name, reg: [x.admin1, x.country].filter(Boolean).join(", "), lat: x.latitude, lon: x.longitude }; });
+    });
+  }
+  function choisisLieu(l) {
+    M.lieux[M.slot] = { nom: l.nom, lat: l.lat, lon: l.lon };
+    sauveLieux(); $("#m-q").value = ""; $("#m-sugg").hidden = true; majMeteo();
+  }
+  function initMeteo() {
+    var q = $("#m-q"), sg = $("#m-sugg"), msg = $("#m-msg"), t;
+    function dit(txt) { msg.hidden = !txt; msg.textContent = txt || ""; }
+    q.addEventListener("input", function () {
+      clearTimeout(t); var v = q.value.trim(); dit("");
+      if (v.length < 2) { sg.hidden = true; return; }
+      t = setTimeout(function () {
+        cherche(v).then(function (r) {
+          if (q.value.trim() !== v) return;
+          if (!r.length) { sg.innerHTML = '<li><div class="ou-vide" style="padding:12px 14px">Aucune ville trouvée.</div></li>'; sg.hidden = false; return; }
+          sg.innerHTML = r.map(function (x, i) { return '<li><button type="button" data-i="' + i + '">' + esc(x.nom) + "<small>" + esc(x.reg) + "</small></button></li>"; }).join(""); sg.hidden = false;
+          sg._r = r;
+        }).catch(function () { sg.hidden = true; dit("Recherche impossible hors connexion. Réessaie quand le réseau est revenu."); });
+      }, 350);
+    });
+    q.addEventListener("keydown", function (e) { if (e.key === "Enter") { var b = sg.querySelector("button"); if (b) b.click(); } });
+    sg.addEventListener("click", function (e) { var b = e.target.closest("button[data-i]"); if (b && sg._r) { tap(); choisisLieu(sg._r[+b.getAttribute("data-i")]); } });
+    document.addEventListener("click", function (e) { if (!e.target.closest(".ou-rech")) sg.hidden = true; });
+    $("#m-rafr").addEventListener("click", function () { tap(); majMeteo(); });
+    $("#m-geo").addEventListener("click", function () {
+      tap(); dit("");
+      if (!navigator.geolocation) { dit("La géolocalisation n'est pas disponible ici. Cherche une ville à la place."); return; }
+      dit("Recherche de ta position…");
+      navigator.geolocation.getCurrentPosition(function (p) {
+        dit(""); choisisLieu({ nom: "Ma position", lat: Math.round(p.coords.latitude * 1e4) / 1e4, lon: Math.round(p.coords.longitude * 1e4) / 1e4 });
+      }, function (err) {
+        dit(err && err.code === 1 ? "Position refusée. Autorise la localisation dans les réglages, ou cherche une ville." : "Position introuvable. Cherche une ville à la place.");
+      }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+    });
+    window.addEventListener("online", function () { if (visible("meteo")) majMeteo(); });
+    clearInterval(M.timer); M.timer = setInterval(function () { if (!document.hidden && visible("meteo") && !DEMO) majMeteo(); }, 15 * 60 * 1000);
+    majMeteo();
+  }
+
+  /* ============ NAVIGATION ============ */
+  var IC = {
+    maison: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    travail: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>',
+    ecole: '<path d="M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/>',
+    sport: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8"/>',
+    courses: '<path d="M3 4h2l2.5 11h10l2-8H6.5"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>',
+    medecin: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>',
+    famille: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.3c3 0 6 1.5 6 5"/>',
+    gare: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l2-4M15 21l-2-4M9 14h.01M15 14h.01"/>',
+    restaurant: '<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2.5 1.5-3 5-3 8h3"/>',
+    etoile: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'
+  };
+  var IC_NOMS = { maison: "Maison", travail: "Travail", ecole: "École", sport: "Sport", courses: "Courses", medecin: "Médecin", famille: "Famille", gare: "Gare", restaurant: "Restaurant", etoile: "Favori" };
+  function svg(nom) { return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + (IC[nom] || IC.etoile) + "</svg>"; }
+  var ICO_CRAYON = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>';
+  var COULEURS = ["#ff4d5e", "#2b8cff", "#1fae62", "#f08a14", "#8b6bff", "#e6407f"];
+  var N = {
+    app: lis("nav-app", "waze"),
+    dests: lis("destinations", null)
+  };
+  if (!N.dests) {
+    N.dests = [
+      { id: "d1", nom: "Maison", adr: "12 rue des Lilas, 69003 Lyon", ic: "maison", ex: true },
+      { id: "d2", nom: "Travail", adr: "25 avenue Jean Jaurès, 69007 Lyon", ic: "travail", ex: true },
+      { id: "d3", nom: "École", adr: "École primaire Jules Ferry, Lyon", ic: "ecole", ex: true },
+      { id: "d4", nom: "Salle de sport", adr: "Cours Gambetta, 69003 Lyon", ic: "sport", ex: true },
+      { id: "d5", nom: "Gare", adr: "Gare Lyon Part-Dieu", ic: "gare", ex: true }
+    ]; sauve("destinations", N.dests);
+  }
+  function navUrl(q) {
+    q = encodeURIComponent(q);
+    return N.app === "gmaps" ? "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + q : "https://waze.com/ul?navigate=yes&q=" + q;
+  }
+  function majNavApp() {
+    $("#n-app").innerHTML = '<button data-act="n-app" data-a="waze" type="button" aria-pressed="' + (N.app === "waze") + '">Waze</button>' +
+      '<button data-act="n-app" data-a="gmaps" type="button" aria-pressed="' + (N.app === "gmaps") + '">Google Maps</button>';
+    $("#n-note").textContent = "Un appui ouvre " + (N.app === "waze" ? "Waze" : "Google Maps") + " en mode conduite. Ton choix est mémorisé.";
+    $("#ou-sub-nav").textContent = N.app === "waze" ? "Waze, lieux proches" : "Google Maps, lieux proches";
+    majTuiles();
+  }
+  function majTuiles() {
+    var h = N.dests.map(function (d, i) {
+      return '<div class="ou-dst"><a class="ou-dst__go" href="' + esc(navUrl(d.adr || d.nom)) + '" target="_blank" rel="noopener" aria-label="Aller à ' + esc(d.nom) + '"><span class="ou-dst__ico" style="--c:' + COULEURS[i % COULEURS.length] + '">' + svg(d.ic) + '</span><span class="ou-dst__txt"><b>' + esc(d.nom) + '</b><small>' + (d.ex ? '<span class="pill ou-ex">exemple</span>' : "") + esc(d.adr) + '</small></span></a><button class="ou-dst__edit" data-act="n-edit" data-id="' + d.id + '" type="button" aria-label="Modifier ' + esc(d.nom) + '">' + ICO_CRAYON + "</button></div>";
+    }).join("");
+    $("#n-tuiles").innerHTML = h + '<button class="ou-dst ou-ajout" data-act="n-add" type="button"><span class="ou-dst__ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Ajouter une destination</button>';
+  }
+  function formDest(d) {
+    d = d || { nom: "", adr: "", ic: "etoile" };
+    var ics = Object.keys(IC).map(function (k) { return '<button type="button" data-ic="' + k + '" aria-pressed="' + (k === d.ic) + '" aria-label="' + IC_NOMS[k] + '" title="' + IC_NOMS[k] + '">' + svg(k) + "</button>"; }).join("");
+    return ch("Nom", "nom", "text", d.nom, 'maxlength="30" placeholder="ex. Chez Mamie" required') + ch("Adresse", "adr", "text", d.adr, 'maxlength="140" placeholder="Numéro, rue, ville" required') + '<div><span class="ou-lab" style="display:block;margin:0 0 8px 4px">Icône</span><div class="ou-icsel">' + ics + '</div></div><input type="hidden" name="ic" value="' + esc(d.ic) + '">';
+  }
+  function icClic(m) {
+    m.el.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-ic]"); if (!b) return;
+      m.el.querySelectorAll("[data-ic]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      m.el.querySelector('[name="ic"]').value = b.getAttribute("data-ic");
+    });
+  }
+  function dlgDest(id) {
+    var d = id ? N.dests.filter(function (x) { return x.id === id; })[0] : null;
+    var m = modal(d ? "Modifier la destination" : "Nouvelle destination", formDest(d) + (d ? '<button type="button" class="btn btn--danger" data-act="n-del" data-id="' + d.id + '">Supprimer cette destination</button>' : ""), function (f) {
+      var nom = val(f, "nom"), adr = val(f, "adr");
+      if (!nom || !adr) { toast("Renseigne un nom et une adresse"); return false; }
+      if (d) { d.nom = nom; d.adr = adr; d.ic = val(f, "ic"); d.ex = false; } else N.dests.push({ id: uid(), nom: nom, adr: adr, ic: val(f, "ic") });
+      sauve("destinations", N.dests); majTuiles(); toast("Destination enregistrée");
+    });
+    icClic(m); m.el.addEventListener("click", function (e) { var b = e.target.closest('[data-act="n-del"]'); if (b) { N.dests = N.dests.filter(function (x) { return x.id !== d.id; }); sauve("destinations", N.dests); majTuiles(); m.ferme(); toast("Destination supprimée"); } });
+  }
+  var PROX = [
+    ["Stations-service", "station service", '<path d="M5 21V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v16M4 21h11M7 8h5M14 9h2.5a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 0 3 0V8l-3-3"/>'],
+    ["Bornes de recharge", "borne de recharge véhicule électrique", '<path d="M13 3L6 13h5l-1 8 8-11h-5z"/>'],
+    ["Parkings", "parking", '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M10 17V8h3.5a2.5 2.5 0 0 1 0 5H10"/>'],
+    ["Pharmacies", "pharmacie", '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>'],
+    ["Restaurants", "restaurant", IC.restaurant],
+    ["Toilettes", "toilettes publiques", '<circle cx="8" cy="5" r="1.6"/><circle cx="16" cy="5" r="1.6"/><path d="M5.5 21v-7L4 14l1.6-5h4.8L12 14l-1.5 0v7zM16 9v12M13.5 14l2.5-5 2.5 5"/>'],
+    ["Garages", "garage automobile", '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>']
+  ];
+  function initNav() {
+    $("#n-prox").innerHTML = PROX.map(function (p) { return '<a class="row" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p[1]) + '" target="_blank" rel="noopener"><span class="row__ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + p[2] + '</svg></span><span class="row__txt"><b>' + p[0] + "</b></span></a>"; }).join("");
+    majNavApp();
+    $("#n-go").addEventListener("click", function () { var q = $("#n-q").value.trim(); if (!q) { toast("Saisis une destination"); $("#n-q").focus(); return; } tap(); ouvre(navUrl(q)); });
+    $("#n-q").addEventListener("keydown", function (e) { if (e.key === "Enter") $("#n-go").click(); });
+  }
+
+  /* ============ SOS ============ */
+  var URG = [
+    ["112", "Urgences européen", "Tous secours, depuis toute l'Europe", true],
+    ["15", "SAMU", "Urgence médicale"],
+    ["17", "Police", "Police et gendarmerie"],
+    ["18", "Pompiers", "Incendie, accident, secours"],
+    ["114", "Sourds et malentendants", "Urgence par SMS ou fax"],
+    ["3919", "Violences Femmes Info", "Écoute et orientation"]
+  ];
+  var AUTO = [
+    "Allume les feux de détresse dès que tu ralentis et rabats-toi sur la bande d'arrêt d'urgence, le plus à droite possible.",
+    "Mets ton gilet jaune avant de sortir du véhicule. Il doit toujours être à portée de main dans l'habitacle, pas dans le coffre.",
+    "Coupe le moteur, serre le frein à main, puis fais sortir tous les occupants par le côté droit, sans traverser la chaussée.",
+    "Mets tout le monde en sécurité derrière la glissière, loin de la voie. Les animaux restent dans la voiture ou sont tenus à l'écart.",
+    "Appelle le 112, ou utilise une borne d'appel orange : elle te localise automatiquement. Le numéro de ton assistance vient ensuite.",
+    "Le triangle de présignalisation est à poser à environ 30 m seulement si c'est sans danger. Sur autoroute, ne prends aucun risque pour le placer.",
+    "Ne tente jamais de réparer sur la bande d'arrêt d'urgence. Attends les secours ou le dépanneur agréé."
+  ];
+  var AIDES = [
+    { t: "Crevaison", ic: "etoile", e: [
+      "Ralentis, allume les feux de détresse et arrête-toi sur un sol plat et stable, loin de la circulation. Sur autoroute, ne change pas la roue : appelle les secours.",
+      "Serre le frein à main, passe une vitesse (ou P), mets le gilet et pose le triangle si possible.",
+      "Fais sortir les passagers du côté sûr, derrière la glissière ou loin de la route.",
+      "Desserre légèrement les écrous de la roue avant de lever la voiture, puis place le cric aux points de levage indiqués dans la notice.",
+      "Dépose la roue, monte la roue de secours (galette : vitesse limitée, souvent 80 km/h) et visse les écrous en croix.",
+      "Redescends la voiture, serre les écrous à fond et refais-le après une cinquantaine de kilomètres. Fais réparer ou remplacer le pneu rapidement."
+    ], n: "Un kit anti-crevaison est une solution provisoire. Il ne répare pas une entaille sur le flanc du pneu." },
+    { t: "Batterie à plat", ic: "etoile", e: [
+      "Rapproche une voiture en bon état sans qu'elle touche la tienne. Coupe les deux moteurs et tous les consommateurs (radio, phares).",
+      "Pince rouge (+) sur la borne + de la batterie à plat.",
+      "L'autre pince rouge (+) sur la borne + de la batterie de la voiture qui dépanne.",
+      "Pince noire (−) sur la borne − de la batterie de la voiture qui dépanne.",
+      "Dernière pince noire (−) sur une partie métallique nue du moteur ou du châssis de la voiture en panne, loin de la batterie. Jamais sur la borne − de la batterie à plat.",
+      "Démarre la voiture qui dépanne, laisse-la tourner quelques minutes, puis démarre la tienne.",
+      "Une fois le moteur en marche, débranche dans l'ordre inverse. Roule ensuite au moins 20 à 30 minutes pour recharger."
+    ], n: "Voiture hybride ou électrique, ou système particulier : lis d'abord la notice, car la procédure peut différer. Si la batterie est gonflée, fissurée ou fuit, n'y touche pas." },
+    { t: "Surchauffe moteur", ic: "etoile", e: [
+      "Si le voyant de température s'allume ou si de la vapeur sort, arrête-toi dès que possible en sécurité et coupe la climatisation.",
+      "En roulant encore, mettre le chauffage à fond avec la ventilation peut aider à évacuer la chaleur.",
+      "Coupe le moteur, allume les feux de détresse et éloigne les passagers du véhicule.",
+      "N'ouvre jamais le bouchon du vase d'expansion ni le capot en grand à chaud : risque de brûlure grave.",
+      "Attends au moins 30 minutes que le moteur refroidisse, puis vérifie le niveau de liquide de refroidissement quand tout est froid.",
+      "Ne repars pas si le problème persiste ou si le liquide fuit. Appelle un dépanneur."
+    ], n: "Une surchauffe répétée peut abîmer gravement le moteur (joint de culasse). Fais contrôler le circuit de refroidissement." },
+    { t: "Voyant qui s'allume", ic: "etoile", e: [
+      "Repère la couleur. Rouge : problème important, arrête-toi dès que tu peux le faire en sécurité. Orange : à faire vérifier rapidement. Vert ou bleu : fonction activée.",
+      "Voyants rouges à prendre très au sérieux : pression d'huile, température du moteur, freins, charge de la batterie.",
+      "Gare-toi, coupe le moteur et consulte la notice du véhicule pour identifier le symbole exact.",
+      "Voyant orange clignotant (moteur, par exemple) : lève le pied et rends-toi chez un garagiste sans tarder.",
+      "En cas de doute, ne force pas : appelle ton assistance ou un garage."
+    ], n: "Un voyant allumé n'est jamais à ignorer durablement. Seul un professionnel peut poser un diagnostic." },
+    { t: "Accident (constat amiable)", ic: "etoile", e: [
+      "Mets-toi en sécurité : feux de détresse, gilet, triangle si possible, passagers derrière la glissière ou loin de la route.",
+      "Appelle le 112 s'il y a des blessés. Ne déplace pas un blessé sauf danger immédiat (incendie, par exemple).",
+      "Remplis le constat avec l'autre conducteur : date, heure et lieu précis.",
+      "Relève l'identité et les coordonnées de chaque conducteur, l'immatriculation des véhicules, la compagnie d'assurance et le numéro de contrat.",
+      "Note les circonstances, fais un croquis, indique le point de choc et prends des photos des véhicules et de la scène.",
+      "Note les noms et coordonnées des témoins. Ne signe que si tu es d'accord avec le contenu.",
+      "Envoie le constat à ton assureur dans les 5 jours ouvrés suivant l'accident."
+    ], n: "En cas de désaccord, ne signe pas à la hâte : décris les faits et contacte ton assureur." },
+    { t: "Panne sèche", ic: "etoile", e: [
+      "Allume les feux de détresse et laisse la voiture glisser jusqu'à un endroit sûr (bande d'arrêt ou parking), si c'est possible.",
+      "Mets le gilet, pose le triangle si c'est sans danger, et mets les passagers à l'abri.",
+      "Évite de pousser la voiture sur une route fréquentée. Sur autoroute, appelle le 112 ou une borne orange.",
+      "Pour aller chercher du carburant, utilise un bidon homologué, rempli à la station la plus proche.",
+      "Sur un diesel, le circuit peut devoir être réamorcé après une panne sèche : suis la notice et n'insiste pas avec le démarreur.",
+      "En cas de doute, appelle un dépanneur."
+    ], n: "Ne transporte jamais de carburant dans une bouteille ou un contenant non prévu, ni dans l'habitacle." },
+    { t: "Fossé, neige, verglas", ic: "etoile", e: [
+      "Allume les feux de détresse. Si la voiture est penchée ou dans un fossé, coupe le moteur et sors prudemment, par le côté le plus sûr.",
+      "Appelle le 112 si tu es blessé, si la voiture risque de basculer ou si tu es en danger.",
+      "Dans la neige, dégage le pot d'échappement avant de laisser tourner le moteur : le monoxyde de carbone est dangereux. Ne reste jamais moteur allumé dans un espace fermé.",
+      "Pour te dégager, dégage les roues, place des tapis ou des planches devant elles, démarre en douceur en seconde, sans à-coups.",
+      "Sur verglas, évite tout freinage ou coup de volant brusque. Relâche l'accélérateur, garde le volant droit et laisse la voiture ralentir.",
+      "Si tu n'y arrives pas, reste au chaud avec une couverture et attends l'aide : un dépanneur ou les secours."
+    ], n: "Garde une couverture, de l'eau et un téléphone chargé dans la voiture en hiver." }
+  ];
+  function etape(x) { return '<li class="ou-et"><label><input type="checkbox"><span class="ou-pn" aria-hidden="true"></span><span class="ou-tx">' + esc(x) + '</span><span class="ou-cb" aria-hidden="true"></span></label></li>'; }
+  function initSos() {
+    var TEL = '<svg class="ou-tel" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
+    $("#s-urg").innerHTML = URG.map(function (u) {
+      return '<a class="ou-num' + (u[3] ? " principal" : "") + '" href="tel:' + u[0] + '" aria-label="Appeler le ' + u[0] + ", " + esc(u[1]) + '">' + TEL + "<b>" + u[0] + '</b><div class="ou-tx"><span>' + esc(u[1]) + "</span><small>" + esc(u[2]) + "</small></div></a>";
+    }).join("");
+    $("#s-auto").innerHTML = AUTO.map(etape).join("");
+    var CLE = '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>';
+    $("#s-aide").innerHTML = AIDES.map(function (a) {
+      return '<details class="ou-aide"><summary><span class="ou-aide-ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + CLE + "</svg></span>" + esc(a.t) + '</summary><ol class="ou-etapes">' + a.e.map(etape).join("") + "</ol>" + (a.n ? '<p class="ou-attention">' + esc(a.n) + "</p>" : "") + "</details>";
+    }).join("");
+    $("#s-pos").addEventListener("click", function () {
+      tap(); var out = $("#s-posout");
+      if (!navigator.geolocation) { out.innerHTML = '<p class="ou-note">La géolocalisation n\'est pas disponible ici. Utilise une borne d\'appel ou indique les repères autour de toi (kilomètre, sortie, nom de route).</p>'; return; }
+      out.innerHTML = '<p class="ou-note">Recherche de ta position…</p>';
+      navigator.geolocation.getCurrentPosition(function (p) {
+        var la = p.coords.latitude.toFixed(5), lo = p.coords.longitude.toFixed(5), pr = Math.round(p.coords.accuracy || 0);
+        affichePos(la, lo, pr);
+      }, function (err) {
+        out.innerHTML = '<p class="ou-note">' + (err && err.code === 1 ? "Position refusée : autorise la localisation pour cette page dans les réglages." : "Position introuvable. Va à ciel ouvert si possible, puis réessaie.") + " Sinon, indique aux secours la route, le sens et le dernier panneau vu.</p>";
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    });
+    if (DEMO && /[?&]pos=1/.test(location.search)) affichePos("45.76400", "4.83570", 12);
+  }
+  function affichePos(la, lo, pr) {
+    var url = "https://www.google.com/maps?q=" + la + "," + lo, txt = "Ma position : latitude " + la + ", longitude " + lo + (pr ? " (précision environ " + pr + " m). " : ". ") + url;
+    $("#s-posout").innerHTML = '<div class="ou-coords"><div class="ou-cg"><span class="ou-lab">Lat</span><span class="bignum">' + la + '</span></div><div class="ou-cg"><span class="ou-lab">Lon</span><span class="bignum">' + lo + '</span></div></div><p class="ou-note" style="margin:10px 0 12px">Précision environ ' + pr + ' m. Dicte « latitude » puis « longitude » aux secours.</p>' +
+      '<div class="field" style="margin-bottom:12px"><input type="text" readonly id="s-txt" value="' + esc(txt) + '" aria-label="Texte de position"></div><div class="ou-rang"><button class="btn" id="s-copie" type="button">Copier</button><a class="btn btn--ghost" href="' + esc(url) + '" target="_blank" rel="noopener">Voir sur la carte</a></div>';
+    $("#s-copie").addEventListener("click", function () { copie(txt, $("#s-txt")); });
+    $("#s-txt").addEventListener("focus", function () { this.select(); });
+  }
+
+  /* ============ ENTRETIEN ============ */
+  var TYPES = ["Contrôle technique", "Assurance", "Vidange", "Pneus", "Courroie de distribution", "Freins", "Batterie", "Révision", "Vignette Crit'Air", "Autre"];
+  var E = { km: lis("km", null), rap: lis("rappels", null), car: lis("carnet", null) };
+  if (E.km == null) { E.km = 84200; sauve("km", E.km); }
+  if (!E.rap) {
+    E.rap = [
+      { id: "r1", nom: "Contrôle technique", date: plusJours(-12), km: null, pm: 24, pk: null, ex: true },
+      { id: "r2", nom: "Assurance", date: plusJours(18), km: null, pm: 12, pk: null, ex: true },
+      { id: "r3", nom: "Vidange", date: plusJours(210), km: 85000, pm: 12, pk: 15000, ex: true },
+      { id: "r4", nom: "Pneus", date: null, km: 96500, pm: null, pk: 40000, ex: true },
+      { id: "r5", nom: "Courroie de distribution", date: null, km: 120000, pm: null, pk: 120000, ex: true },
+      { id: "r6", nom: "Freins", date: plusJours(300), km: 98000, pm: 24, pk: 30000, ex: true }
+    ]; sauve("rappels", E.rap);
+  }
+  if (!E.car) {
+    E.car = [
+      { id: "c1", date: plusJours(-95), km: 79800, desc: "Vidange + filtre à huile", cout: 129, ex: true },
+      { id: "c2", date: plusJours(-310), km: 70200, desc: "Remplacement plaquettes avant", cout: 185.5, ex: true }
+    ]; sauve("carnet", E.car);
+  }
+  function statut(r) {
+    var j = r.date ? ecart(r.date) : null, dk = r.km != null && E.km != null ? r.km - E.km : null, niv = 2, txt = [];
+    if (j != null) { if (j < 0) { niv = 0; txt.push("en retard de " + Math.abs(j) + " j"); } else { if (j <= 30) niv = Math.min(niv, 1); txt.push(j === 0 ? "aujourd'hui" : "dans " + j + " j"); } }
+    if (dk != null) { if (dk <= 0) { niv = 0; txt.push("dépassé de " + nb(Math.abs(dk)) + " km"); } else { if (dk <= 1000) niv = Math.min(niv, 1); txt.push("dans " + nb(dk) + " km"); } }
+    var urg = Math.min(j == null ? 1e9 : j, dk == null ? 1e9 : dk / 40);
+    var c = null;
+    if (j != null) c = { u: j, v: j, k: "j", per: r.pm ? r.pm * 30.4 : 365 };
+    if (dk != null && (!c || dk / 40 < c.u)) c = { u: dk / 40, v: dk, k: "km", per: r.pk || 10000 };
+    var big = "—", unit = "sans échéance", pct = 0;
+    if (c) {
+      big = nb(Math.abs(c.v)); pct = Math.max(0, Math.min(1, 1 - c.v / c.per));
+      if (c.k === "j") unit = c.v < 0 ? "jours de retard" : c.v === 0 ? "jour : aujourd'hui" : (c.v === 1 ? "jour restant" : "jours restants");
+      else unit = c.v < 0 ? "km dépassés" : "km restants";
+    }
+    return { niv: niv, txt: txt.join(" · ") || "Sans échéance", urg: urg, big: big, unit: unit, pct: Math.round(pct * 100) };
+  }
+  var PAST = [["danger", "En retard"], ["alerte", "Bientôt"], ["bon", "À jour"]];
+  var PILL = { danger: "pill--danger", alerte: "pill--warn", bon: "pill--ok" };
+  function majEntretien() {
+    $("#e-km").value = E.km == null ? "" : E.km;
+    var liste = E.rap.map(function (r) { return { r: r, s: statut(r) }; }).sort(function (a, b) { return a.s.niv - b.s.niv || a.s.urg - b.s.urg; });
+    var nbR = liste.filter(function (x) { return x.s.niv === 0; }).length, nbB = liste.filter(function (x) { return x.s.niv === 1; }).length;
+    $("#e-resume").innerHTML = '<span class="pill ' + (nbR ? "pill--danger" : "pill--ok") + '">' + nbR + " en retard</span><span class=\"pill " + (nbB ? "pill--warn" : "pill--ok") + '">' + nbB + " bientôt</span>";
+    $("#e-rap").innerHTML = liste.length ? liste.map(function (x) {
+      var r = x.r, p = PAST[x.s.niv], det = [];
+      if (r.date) det.push("Échéance " + dateFr(r.date)); if (r.km != null) det.push("à " + nb(r.km) + " km");
+      var per = []; if (r.pm) per.push("tous les " + r.pm + " mois"); if (r.pk) per.push("tous les " + nb(r.pk) + " km");
+      return '<div class="ou-r ' + p[0] + '"><div class="ou-rt"><h3>' + esc(r.nom) + '</h3><span class="pill ' + PILL[p[0]] + '">' + p[1] + '</span></div><div class="ou-rv"><span class="bignum">' + x.s.big + '</span><span class="unit">' + x.s.unit + '</span></div><div class="gauge" style="--v:' + x.s.pct + '" aria-hidden="true"><span class="gauge__fill"></span></div><p class="ou-rd">' + (r.ex ? '<span class="pill ou-ex">exemple</span>' : "") + esc(det.join(" ")) + (per.length ? (det.length ? " · " : "") + "Périodicité : " + esc(per.join(" ou ")) : "") + '</p><div class="ou-acts"><button class="btn" data-act="rap-fait" data-id="' + r.id + '" type="button">Fait</button><button class="btn btn--ghost" data-act="rap-edit" data-id="' + r.id + '" type="button">Modifier</button><button class="btn btn--ghost" data-act="rap-del" data-id="' + r.id + '" type="button" aria-label="Supprimer ' + esc(r.nom) + '">Supprimer</button></div></div>';
+    }).join("") : '<p class="ou-vide">Aucun rappel. Ajoute le premier avec le bouton ci-dessus.</p>';
+    var cs = E.car.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    $("#e-car").innerHTML = cs.length ? cs.map(function (c) {
+      var dd = parse(c.date);
+      return '<div class="ou-c"><div class="ou-cd"><span class="bignum">' + dd.getDate() + '</span><span class="ou-lab">' + dd.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "") + " " + String(dd.getFullYear()).slice(2) + '</span></div><div class="ou-ct"><b>' + esc(c.desc) + (c.ex ? ' <span class="pill ou-ex">exemple</span>' : "") + "</b><small>" + (c.km != null ? nb(c.km) + " km" : "Kilométrage non noté") + '</small></div><span class="ou-cout">' + (c.cout ? euro(c.cout) : "—") + '</span><button class="btn btn--ghost" data-act="car-del" data-id="' + c.id + '" type="button" aria-label="Supprimer l\'intervention">Supprimer</button></div>';
+    }).join("") : '<p class="ou-vide">Aucune intervention enregistrée.</p>';
+    var tot = E.car.reduce(function (s, c) { return s + (+c.cout || 0); }, 0);
+    $("#e-total").innerHTML = "<span class=\"ou-lab\">Total des coûts</span><span class=\"bignum\">" + euro(tot) + "</span>";
+    majSubs();
+  }
+  function dlgRappel(id) {
+    var r = id ? E.rap.filter(function (x) { return x.id === id; })[0] : null;
+    r = r || { nom: "", date: "", km: "", pm: "", pk: "" };
+    var opts = '<datalist id="e-types">' + TYPES.map(function (t) { return '<option value="' + esc(t) + '">'; }).join("") + "</datalist>";
+    var m = modal(id ? "Modifier le rappel" : "Nouveau rappel",
+      ch("Nom", "nom", "text", r.nom, 'list="e-types" maxlength="40" placeholder="ex. Vidange" required') + opts +
+      '<div class="ou-2">' + ch("Échéance (date)", "date", "date", r.date || "") + ch("Échéance (km)", "km", "number", r.km == null ? "" : r.km, 'inputmode="numeric" min="0" placeholder="ex. 90000"') + "</div>" +
+      '<div class="ou-2">' + ch("Tous les (mois)", "pm", "number", r.pm || "", 'inputmode="numeric" min="0" placeholder="ex. 12"') + ch("Tous les (km)", "pk", "number", r.pk || "", 'inputmode="numeric" min="0" placeholder="ex. 15000"') + "</div>" +
+      '<p class="ou-note" style="margin:0">Renseigne une date, un kilométrage, ou les deux. La périodicité sert à recalculer l\'échéance quand tu touches « Fait ».</p>',
+      function (f) {
+        var nom = val(f, "nom"), date = val(f, "date"), km = val(f, "km");
+        if (!nom) { toast("Donne un nom au rappel"); return false; }
+        if (!date && !km) { toast("Indique une date ou un kilométrage"); return false; }
+        var o = { nom: nom, date: date || null, km: km ? +km : null, pm: +val(f, "pm") || null, pk: +val(f, "pk") || null };
+        if (id) { var t = E.rap.filter(function (x) { return x.id === id; })[0]; Object.assign(t, o, { ex: false }); } else { o.id = uid(); E.rap.push(o); }
+        sauve("rappels", E.rap); majEntretien(); toast("Rappel enregistré");
+      });
+  }
+  function dlgFait(id) {
+    var r = E.rap.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+    modal("Fait : " + r.nom,
+      '<div class="ou-2">' + ch("Date", "date", "date", iso(new Date())) + ch("Kilométrage", "km", "number", E.km == null ? "" : E.km, 'inputmode="numeric" min="0"') + "</div>" +
+      '<div class="ou-2">' + ch("Prochaine échéance, mois", "pm", "number", r.pm || "", 'inputmode="numeric" min="0" placeholder="aucune"') + ch("Prochaine échéance, km", "pk", "number", r.pk || "", 'inputmode="numeric" min="0" placeholder="aucune"') + "</div>" +
+      ch("Coût (€, facultatif)", "cout", "number", "", 'inputmode="decimal" min="0" step="0.01" placeholder="ex. 120"') +
+      '<p class="ou-note" style="margin:0">L\'intervention est ajoutée au carnet et la prochaine échéance est recalculée.</p>',
+      function (f) {
+        var date = val(f, "date") || iso(new Date()), km = val(f, "km") ? +val(f, "km") : E.km, pm = +val(f, "pm") || null, pk = +val(f, "pk") || null, cout = +val(f, "cout") || 0;
+        if (km != null && (E.km == null || km > E.km)) { E.km = km; sauve("km", E.km); }
+        r.pm = pm; r.pk = pk; r.date = pm ? plusMois(date, pm) : null; r.km = pk && km != null ? km + pk : null; r.ex = false;
+        if (!pm && !pk) { r.date = null; r.km = null; }
+        E.car.push({ id: uid(), date: date, km: km, desc: r.nom + " (fait)", cout: cout });
+        sauve("rappels", E.rap); sauve("carnet", E.car); majEntretien();
+        toast(pm || pk ? "Enregistré. Prochaine échéance recalculée" : "Enregistré. Pas de prochaine échéance");
+      }, "Valider");
+  }
+  function dlgInterv() {
+    modal("Nouvelle intervention",
+      '<div class="ou-2">' + ch("Date", "date", "date", iso(new Date()), "required") + ch("Kilométrage", "km", "number", E.km == null ? "" : E.km, 'inputmode="numeric" min="0"') + "</div>" +
+      ch("Description", "desc", "text", "", 'maxlength="80" placeholder="ex. Changement des pneus avant" required') +
+      ch("Coût (€)", "cout", "number", "", 'inputmode="decimal" min="0" step="0.01" placeholder="ex. 250"'),
+      function (f) {
+        var desc = val(f, "desc"); if (!desc) { toast("Décris l'intervention"); return false; }
+        E.car.push({ id: uid(), date: val(f, "date") || iso(new Date()), km: val(f, "km") ? +val(f, "km") : null, desc: desc, cout: +val(f, "cout") || 0 });
+        sauve("carnet", E.car); majEntretien(); toast("Intervention ajoutée");
+      });
+  }
+  function exportTexte() {
+    var l = ["Carnet d'entretien (" + dateFr(iso(new Date())) + ")", "Kilométrage actuel : " + (E.km == null ? "non renseigné" : nb(E.km) + " km"), "", "Rappels"];
+    E.rap.map(function (r) { return { r: r, s: statut(r) }; }).sort(function (a, b) { return a.s.niv - b.s.niv || a.s.urg - b.s.urg; }).forEach(function (x) {
+      l.push("- " + x.r.nom + " [" + PAST[x.s.niv][1] + "] : " + x.s.txt + (x.r.date ? " (échéance " + dateFr(x.r.date) + ")" : "") + (x.r.km != null ? " (à " + nb(x.r.km) + " km)" : ""));
+    });
+    l.push("", "Interventions");
+    E.car.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).forEach(function (c) { l.push("- " + dateFr(c.date) + (c.km != null ? " | " + nb(c.km) + " km" : "") + " | " + c.desc + " | " + (c.cout ? euro(c.cout) : "—")); });
+    l.push("", "Total : " + euro(E.car.reduce(function (s, c) { return s + (+c.cout || 0); }, 0)));
+    return l.join("\n");
+  }
+  function initEntretien() {
+    $("#e-km").addEventListener("change", function () { var v = this.value.trim(); E.km = v === "" ? null : Math.max(0, +v); sauve("km", E.km); majEntretien(); toast("Kilométrage enregistré"); });
+    majEntretien();
+  }
+
+  /* ============ MESSAGES ============ */
+  var G = { msgs: lis("messages", null), ct: lis("contacts", null) };
+  if (!G.msgs) {
+    G.msgs = ["J'arrive dans 10 minutes", "Je suis en route", "Je suis en retard, désolé", "Je me gare, je te rappelle", "Je suis coincé dans les embouteillages", "Je conduis, je te réponds dès que je suis arrêté"].map(function (t, i) { return { id: "m" + i, t: t, ex: true }; });
+    sauve("messages", G.msgs);
+  }
+  if (!G.ct) {
+    G.ct = [{ id: "k1", nom: "Maman", tel: "06 12 34 56 78", ex: true }, { id: "k2", nom: "Assistance dépannage", tel: "01 23 45 67 89", ex: true }, { id: "k3", nom: "Bureau", tel: "04 12 34 56 78", ex: true }];
+    sauve("contacts", G.ct);
+  }
+  function majMsg() {
+    $("#g-msgs").innerHTML = G.msgs.map(function (m) {
+      return '<div class="ou-msg"><q>' + esc(m.t) + (m.ex ? ' <span class="pill ou-ex">exemple</span>' : "") + '</q><div class="ou-acts3"><a class="btn" href="sms:?body=' + encodeURIComponent(m.t) + '">Envoyer par SMS</a><button class="btn btn--ghost" data-act="msg-copy" data-id="' + m.id + '" type="button">Copier</button><button class="btn btn--ghost" data-act="msg-edit" data-id="' + m.id + '" type="button">Modifier</button></div></div>';
+    }).join("") || '<p class="ou-vide">Aucun message. Ajoutes-en un.</p>';
+    $("#g-ct").innerHTML = G.ct.map(function (c) {
+      return '<div class="ou-contact"><div class="ou-ci"><b>' + esc(c.nom) + (c.ex ? ' <span class="pill ou-ex">exemple</span>' : "") + '</b><span class="ou-tel-n">' + esc(c.tel) + '</span></div><a class="btn" href="tel:' + esc(cleTel(c.tel)) + '">Appeler</a><button class="btn btn--ghost" data-act="ct-edit" data-id="' + c.id + '" type="button">Modifier</button></div>';
+    }).join("") || '<p class="ou-vide">Aucun contact. Ajoutes-en un.</p>';
+  }
+  function cleTel(t) { return cleanTel(t); }
+  function dlgMsg(id) {
+    var m = id ? G.msgs.filter(function (x) { return x.id === id; })[0] : null;
+    var d = modal(m ? "Modifier le message" : "Nouveau message", '<label class="field ou-champ"><span>Message</span><textarea name="t" maxlength="200" rows="3" required>' + esc(m ? m.t : "") + "</textarea></label>" + (m ? '<button type="button" class="btn btn--danger" data-act="msg-del">Supprimer ce message</button>' : ""), function (f) {
+      var t = val(f, "t"); if (!t) { toast("Écris un message"); return false; }
+      if (m) { m.t = t; m.ex = false; } else G.msgs.push({ id: uid(), t: t });
+      sauve("messages", G.msgs); majMsg(); toast("Message enregistré");
+    });
+    d.el.addEventListener("click", function (e) { if (e.target.closest('[data-act="msg-del"]')) { G.msgs = G.msgs.filter(function (x) { return x.id !== m.id; }); sauve("messages", G.msgs); majMsg(); d.ferme(); toast("Message supprimé"); } });
+  }
+  function dlgCt(id) {
+    var c = id ? G.ct.filter(function (x) { return x.id === id; })[0] : null;
+    var d = modal(c ? "Modifier le contact" : "Nouveau contact", ch("Nom", "nom", "text", c ? c.nom : "", 'maxlength="30" required') + ch("Numéro", "tel", "text", c ? c.tel : "", 'inputmode="tel" maxlength="20" placeholder="06 00 00 00 00" required') + (c ? '<button type="button" class="btn btn--danger" data-act="ct-del">Supprimer ce contact</button>' : ""), function (f) {
+      var nom = val(f, "nom"), tel = val(f, "tel"); if (!nom || !cleanTel(tel)) { toast("Renseigne un nom et un numéro valide"); return false; }
+      if (c) { c.nom = nom; c.tel = tel; c.ex = false; } else G.ct.push({ id: uid(), nom: nom, tel: tel });
+      sauve("contacts", G.ct); majMsg(); toast("Contact enregistré");
+    });
+    d.el.addEventListener("click", function (e) { if (e.target.closest('[data-act="ct-del"]')) { G.ct = G.ct.filter(function (x) { return x.id !== c.id; }); sauve("contacts", G.ct); majMsg(); d.ferme(); toast("Contact supprimé"); } });
+  }
+  function initMsg() { majMsg(); }
+
+  /* ============ ACTIONS (délégation) ============ */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]"); if (!b || b.closest(".ou-fond") && (b.getAttribute("data-act") === "n-del" || b.getAttribute("data-act") === "msg-del" || b.getAttribute("data-act") === "ct-del")) return;
+    var a = b.getAttribute("data-act"), id = b.getAttribute("data-id");
+    tap();
+    switch (a) {
+      case "m-slot": M.slot = b.getAttribute("data-s"); majMeteo(); if (M.slot === "dest" && !M.lieux.dest) $("#m-q").focus(); break;
+      case "m-deldest": M.lieux.dest = null; M.slot = "ici"; sauveLieux(); majMeteo(); break;
+      case "m-retry": majMeteo(); break;
+      case "n-app": N.app = b.getAttribute("data-a"); sauve("nav-app", N.app); majNavApp(); break;
+      case "n-add": dlgDest(); break;
+      case "n-edit": dlgDest(id); break;
+      case "rap-add": dlgRappel(); break;
+      case "rap-edit": dlgRappel(id); break;
+      case "rap-fait": dlgFait(id); break;
+      case "rap-del": E.rap = E.rap.filter(function (r) { return r.id !== id; }); sauve("rappels", E.rap); majEntretien(); toast("Rappel supprimé"); break;
+      case "car-add": dlgInterv(); break;
+      case "car-del": E.car = E.car.filter(function (c) { return c.id !== id; }); sauve("carnet", E.car); majEntretien(); toast("Intervention supprimée"); break;
+      case "exp": var t = exportTexte(), ta = $("#e-exp"); ta.value = t; copie(t, ta); break;
+      case "msg-add": dlgMsg(); break;
+      case "msg-edit": dlgMsg(id); break;
+      case "msg-copy": var m = G.msgs.filter(function (x) { return x.id === id; })[0]; if (m) { var pq = b.closest(".ou-msg").querySelector("q"); copie(m.t, pq); } break;
+      case "ct-add": dlgCt(); break;
+      case "ct-edit": dlgCt(id); break;
+    }
+  });
+
+  /* démarrage */
+  var h = (location.hash || "").replace("#", "");
+  majSubs();
+  if (onglets.indexOf(h) >= 0) montre(h, { sans: true, focus: false });
+  else if (split()) montre(lis("onglet", "meteo"), { sans: true });
+  else { cur = lis("onglet", "meteo"); if (onglets.indexOf(cur) < 0) cur = "meteo"; vue = "hub"; majMenu(); }
+  window.__ouTest = { montre: montre, hub: montreHub };
+})();
+</script>
