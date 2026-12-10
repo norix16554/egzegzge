@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Thème « Cockpit nuit » : sombre, sans barre d'action, barres système sombres. -->
+    <style name="Theme.RelaisObd" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/cockpit_fond</item>
+        <item name="android:colorBackground">@color/cockpit_fond</item>
+        <item name="android:colorPrimary">@color/cockpit_fond_2</item>
+        <item name="android:colorPrimaryDark">@color/cockpit_fond</item>
+        <item name="android:colorAccent">@color/cockpit_accent</item>
+        <item name="android:textColorPrimary">@color/cockpit_texte</item>
+        <item name="android:statusBarColor">@color/cockpit_fond</item>
+        <item name="android:navigationBarColor">@color/cockpit_fond_2</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

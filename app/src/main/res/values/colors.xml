@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cockpit_fond">#FF06080C</color>
+    <color name="cockpit_fond_2">#FF0B0F16</color>
+    <color name="cockpit_accent">#FF3AD6FF</color>
+    <color name="cockpit_texte">#FFE8EEF6</color>
+</resources>
