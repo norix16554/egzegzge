@@ -80,7 +80,7 @@ class MainActivity : Activity() {
         super.onResume()
         refreshInfo()
         RelayService.listener = { s -> runOnUiThread { status.text = s } }
-        status.text = RelayService.status
+        status.text = RelayService.etat
     }
 
     override fun onPause() {

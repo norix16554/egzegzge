@@ -17,12 +17,12 @@ class RelayService : Service() {
 
     companion object {
         const val ACTION_STOP = "fr.norix.obdrelais.STOP"
-        @Volatile var status: String = "Arrêté"
+        @Volatile var etat: String = "Arrêté"
         @Volatile var running: Boolean = false
         @Volatile var listener: ((String) -> Unit)? = null
 
         fun setStatus(s: String) {
-            status = s
+            etat = s
             listener?.invoke(s)
         }
     }
