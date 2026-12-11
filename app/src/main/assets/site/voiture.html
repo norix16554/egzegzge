@@ -114,7 +114,7 @@
   .vt-recap { justify-content: center; text-align: center; line-height: 1.25; height: auto; padding-block: 8px; white-space: normal; }
 
   /* ── Tuiles chiffrées ── */
-  .vt-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .vt-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 10px; }
   .vt-tuile { padding: 14px 16px 16px; gap: 2px; border-radius: var(--r-m); background: var(--glass); }
   .vt-tuile .vt-lbl { display: block; overflow-wrap: normal; hyphens: auto; }
   .stat.vt-tuile .vt-num { display: block; margin: 4px 0 10px; font-family: var(--num-font); font-weight: 500; font-size: clamp(30px, 3.4vw, 42px); line-height: 1.05; letter-spacing: -.02em;
@@ -245,8 +245,87 @@
   .vt-dernier-grille b.petit { font-size: 17px; font-weight: 500; }
   #vtDernier[hidden] { display: none; }
 
+  /* ── Ouvrants / témoins non fournis : schémas atténués, aucune fausse info ── */
+  .vt-nd-note { margin: 0; font-size: 15px; line-height: 1.4; color: var(--text-3); text-align: center; max-width: 34ch; }
+  .vt-nd-note[hidden] { display: none; }
+  .vt-voiture.nd .vt-auto { opacity: .35; filter: grayscale(1); }
+  .vt-voiture.nd .vt-elt { stroke-dasharray: 3 4; }
+  .pill.vt-nd { background: transparent; border: 1px dashed var(--line); color: var(--text-3); }
+  .vt-temoins.nd .vt-temoin:not(.calc) { opacity: .38; border-style: dashed; }
+  #vtTemNote { margin: 10px 0 0; text-align: left; max-width: none; }
+
+  /* ── Tuiles constructeur (mb) ── */
+  .vt-tuile.vt-mb[hidden] { display: none; }
+  .vt-tuile.large { grid-column: span 2; }
+  .vt-tuile .vt-sub { display: block; margin: -6px 0 8px; font-size: 15px; font-weight: 500; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .vt-barre b { position: absolute; top: -3px; width: 2px; height: 10px; border-radius: 1px; background: var(--text-2); left: 0; transition: left var(--t-med) var(--ease); }
+  .vt-barre:has(b) { overflow: visible; }
+
+  /* ── Gardien du diesel (FAP) ── */
+  .vt-fap { display: grid; gap: 14px; }
+  .vt-fap-corps { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  .vt-fap-corps[hidden], .vt-fap-absent[hidden] { display: none; }
+  .vt-fap-suie { padding: 16px 18px 14px; border-radius: var(--r-m); background: var(--glass-2); border: 1px solid var(--line-soft); box-shadow: var(--edge); min-width: 0; }
+  :root[data-theme="clair"] .vt-fap-suie, :root[data-theme="clair"] .vt-fap-grille > div { border-color: var(--line); }
+  .vt-fap-val { display: flex; align-items: baseline; gap: 6px; margin: 4px 0 12px; font-family: var(--num-font); font-weight: 500; font-size: 46px; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--text); }
+  .vt-fap-val small { font-family: var(--font-text); font-size: 17px; font-weight: 500; letter-spacing: 0; color: var(--text-3); }
+  .vt-fap-piste { position: relative; height: 12px; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--text) 9%, transparent) 0 50%, color-mix(in srgb, var(--accent) 16%, transparent) 50% 70%, color-mix(in srgb, var(--warn) 22%, transparent) 70% 100%); }
+  .vt-fap-piste i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 999px; background: var(--accent); transition: width var(--t-med) var(--ease), background var(--t-med); }
+  .vt-fap-piste.warn i { background: var(--warn); }
+  .vt-fap-piste u { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--text-2); border-radius: 1px; }
+  .vt-fap-reperes { position: relative; height: 22px; margin-top: 6px; font-size: 14px; font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .vt-fap-reperes span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  .vt-fap-reperes span:first-child { transform: none; }
+  .vt-fap-reperes span:last-child { transform: translateX(-100%); }
+  .vt-fap-grille { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+  .vt-fap-grille > div { padding: 12px 14px; border-radius: var(--r-m); background: color-mix(in srgb, var(--bg) 35%, var(--surface)); border: 1px solid var(--line-soft); min-width: 0; }
+  .vt-fap-grille b { display: block; margin-top: 4px; font-family: var(--num-font); font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .vt-fap-grille b small { font-family: var(--font-text); font-size: 15px; font-weight: 500; color: var(--text-3); margin-left: 4px; }
+  .vt-fap-grille b.nd { color: var(--text-3); font-size: 20px; }
+  .vt-conseil { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: var(--r-m); background: color-mix(in srgb, var(--bg) 30%, var(--surface-2)); border: 1px solid var(--line-soft); font-size: 16px; line-height: 1.45; color: var(--text); }
+  .vt-conseil svg { flex: none; width: 22px; height: 22px; margin-top: 1px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .vt-conseil.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+  .vt-conseil.warn svg { stroke: var(--warn); }
+  .vt-petit { margin: 0; font-size: 15px; line-height: 1.4; color: var(--text-3); }
+  .vt-fap-absent { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-radius: var(--r-m); border: 1px dashed var(--line); color: var(--text-2); font-size: 16px; line-height: 1.4; }
+  .vt-fap-absent b { color: var(--text); font-weight: 600; }
+  .vt-fap-grille > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .vt-nv { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; border: 1px dashed var(--line); font-size: 13px; font-weight: 500; color: var(--text-3); }
+  .vt-km { flex: none; font-size: 15px; font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .vt-km[hidden], .vt-regen[hidden] { display: none; }
+  .vt-regen { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-radius: var(--r-m); background: color-mix(in srgb, var(--warn) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn) 60%, transparent); box-shadow: 0 0 24px -10px var(--warn); font-size: 17px; line-height: 1.4; color: var(--text); }
+  .vt-regen b { color: var(--warn); font-family: var(--font-display); font-weight: 600; }
+  .vt-regen svg { flex: none; width: 28px; height: 28px; fill: none; stroke: var(--warn); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ── Explorateur ── */
+  .vt-explo-prog { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 9%, transparent); overflow: hidden; }
+  .vt-explo-prog i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width var(--t-med) var(--ease); }
+  .vt-explo-res { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .vt-explo-res:empty { display: none; }
+  .vt-explo-bloc { padding: 14px 16px; border-radius: var(--r-m); background: var(--glass-2); border: 1px solid var(--line-soft); box-shadow: var(--edge); min-width: 0; display: grid; gap: 8px; align-content: start; }
+  :root[data-theme="clair"] .vt-explo-bloc { border-color: var(--line); }
+  .vt-explo-bloc h4 { margin: 0; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+  .vt-explo-bloc h4 span { font-family: var(--num-font); font-size: 15px; color: var(--text-3); font-weight: 500; }
+  .vt-explo-bloc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 260px; overflow-y: auto; }
+  .vt-explo-bloc li { font-size: 15px; line-height: 1.4; color: var(--text-2); overflow-wrap: anywhere; }
+  .vt-explo-bloc li code { font-size: 14px; padding: 0 5px; }
+  .vt-explo-bloc .vt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .vt-explo-bloc .vt-chips code { font-size: 14px; }
+
   /* ── Adaptations ── */
   @media (min-width: 700px) {
+    /* Gardien du diesel en deux colonnes : jauge de suie, conseil et repères à gauche, mesures à droite
+       (plus de vide sous la jauge). Zones nommées + écarts en marge : une zone masquée ne laisse aucun trou. */
+    .vt-fap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "tete tete" "regen regen" "absent absent" "suie grille" "conseil grille" "petit grille";
+      grid-template-rows: auto auto auto auto auto 1fr; row-gap: 0; column-gap: 14px; align-items: start; }
+    .vt-fap > .vt-sec { grid-area: tete; }
+    .vt-fap > .vt-regen { grid-area: regen; margin-top: 14px; }
+    .vt-fap > .vt-fap-absent { grid-area: absent; margin-top: 14px; }
+    .vt-fap-corps { display: contents; }
+    .vt-fap-suie { grid-area: suie; margin-top: 14px; }
+    .vt-fap-grille { grid-area: grille; margin-top: 14px; }
+    .vt-fap > .vt-conseil { grid-area: conseil; margin-top: 14px; }
+    .vt-fap > .vt-petit { grid-area: petit; margin-top: 14px; }
     .vt-jauges { grid-template-columns: 1.4fr 1.4fr 1fr 1fr 1fr; }
     .vt-jauge, .vt-jauge.grand { grid-column: auto; }
     .vt-droite { grid-template-columns: minmax(220px, .8fr) minmax(0, 1.2fr); }
@@ -270,6 +349,7 @@
     .page-head p { display: none; }
     .vt-source { order: 1; }
     .vt-bas2, details.vt-det, #vtDernier { order: 2; }
+    .vt-fap { order: 0; }
   }
   @media (max-width: 999px) { .vt-gtxt { font-size: 17px; } }
   @media (max-width: 520px) {
@@ -297,6 +377,8 @@
     .vt-auto { width: min(100%, 150px); }
     .vt-temoins { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
     .vt-temoin { min-height: 84px; padding: 8px 4px; }
+    .vt-fap-val { font-size: 40px; }
+    .vt-fap-grille b { font-size: 22px; }
   }
   /* Petit écran paysage (≈ 800×480) : l'essentiel sans défiler */
   @media (orientation: landscape) and (max-height: 540px) {
@@ -380,7 +462,7 @@
         <button class="btn" id="vtWsBtn" type="button">Connecter</button>
       </div>
       <div class="vt-statut"><span class="vt-point" id="vtWsPoint"></span><span id="vtWsStatut">Non connecté</span></div>
-      <p class="vt-note">Lancez <code>relais-obd.py</code> (PC ou Termux) puis saisissez son adresse. Reconnexion automatique si la liaison tombe.</p>
+      <p class="vt-note">Sur le téléphone : démarrez le relais dans l'appli <b>Relais OBD</b>, puis ouvrez <code>http://localhost:8080/voiture.html</code> : la page se connecte seule. Autre méthode : <code>relais-obd.py</code> sur un PC (adresse ws://…:8765). Reconnexion automatique si la liaison tombe.</p>
     </div>
     <div class="vt-pan" id="vtP-ble" hidden>
       <div class="vt-avert"><b>Expérimental</b> : nécessite un adaptateur ELM327 <b>BLE</b> (Bluetooth 4.0) et Chrome (Android ou ordinateur), en HTTPS ou localhost.</div>
@@ -410,9 +492,9 @@
       <ol class="vt-etapes">
         <li><span class="vt-et-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3 12h7M14 12h7M12 14v7"/></svg></span><b>Repérer la prise OBD2</b><p>Souvent sous le volant, côté genou gauche, parfois derrière une trappe. Seize trous en forme de trapèze.</p></li>
         <li><span class="vt-et-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg></span><b>Brancher le boîtier</b><p>Enfoncez-le à fond et mettez le contact (moteur éteint suffit). Un voyant du boîtier doit s'allumer.</p></li>
-        <li><span class="vt-et-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg></span><b>Choisir la liaison</b><p>Boîtier BLE : source « Bluetooth OBD2 », rien à installer. Wi-Fi ou Bluetooth classique : il faut le relais Python.</p></li>
-        <li><span class="vt-et-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 10l3 2-3 2M12 15h5"/></svg></span><b>Lancer le relais</b><p>Sur un PC, un Raspberry Pi ou un téléphone Android (Termux) : copiez les commandes plus bas.</p></li>
-        <li><span class="vt-et-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg></span><b>Saisir l'adresse</b><p>Source « WebSocket », adresse ws://… (le relais l'affiche au démarrage), puis « Connecter ».</p></li>
+        <li><span class="vt-et-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg></span><b>Installer l'appli Relais OBD</b><p>Sur le téléphone Android : l'appli « Relais OBD » se connecte au boîtier (ex. Vgate iCar Pro BLE « IOS-Vlink ») et sert cette page.</p></li>
+        <li><span class="vt-et-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 10l3 2-3 2M12 15h5"/></svg></span><b>Démarrer le relais</b><p>Dans l'appli, touchez « Démarrer ». Les mesures arrivent quelques secondes après (initialisation du boîtier).</p></li>
+        <li><span class="vt-et-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg></span><b>Ouvrir la page</b><p>Ouvrez <code>http://localhost:8080/voiture.html</code> : la source WebSocket se branche seule sur le relais.</p></li>
         <li><span class="vt-et-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></span><b>Tester</b><p>Appuyez sur « Tester la connexion » : le diagnostic indique quoi corriger, étape par étape.</p></li>
       </ol>
 
@@ -424,8 +506,8 @@
         <div class="vt-bt"><h4>Clones « ELM327 v2.1 » <span class="pill pill--danger">À éviter</span></h4><p>Les boîtiers à quelques euros annoncés v2.1 sont souvent des clones : réponses incomplètes, coupures, blocage au bout de quelques minutes. Si le test échoue sans raison, changez de boîtier.</p></div>
       </div>
 
-      <h3 class="vt-sous">Lancer le relais (relais-obd.py)</h3>
-      <p>Le fichier <a href="relais-obd.py" download style="color:var(--accent);font-weight:700;text-decoration:underline">relais-obd.py</a> est fourni avec le Lanceur. Choisissez où vous le lancez :</p>
+      <h3 class="vt-sous">Autre méthode : relais-obd.py (facultatif)</h3>
+      <p>Sans l'appli Android, un relais Python peut faire le pont (boîtier Wi-Fi ou Bluetooth classique). Le fichier <a href="relais-obd.py" download style="color:var(--accent);font-weight:700;text-decoration:underline">relais-obd.py</a> est fourni avec le Lanceur. Choisissez où vous le lancez :</p>
       <div class="vt-plats">
         <div class="seg" role="group" aria-label="Appareil du relais" id="vtPlats">
           <button type="button" data-plat="pc" aria-pressed="true">PC</button>
@@ -442,6 +524,22 @@
       <div class="vt-ligne-champ"><button class="btn" id="vtTestBtn" type="button">Tester la connexion</button></div>
       <ol class="vt-diag" id="vtDiag" aria-live="polite"><li class="vt-diag-vide" style="display:block">Aucun test lancé. Appuyez sur « Tester la connexion ».</li></ol>
       <div class="vt-verdict" id="vtVerdict" hidden></div>
+    </div>
+  </details>
+
+  <!-- EXPLORATEUR (servi par l'appli seulement) -->
+  <details class="card vt-det" id="vtExplo" hidden>
+    <summary><span>Explorateur du véhicule<small>Calculateurs, PID et données constructeur, en lecture seule</small></span></summary>
+    <div class="vt-det-corps">
+      <p class="vt-note">Interroge la voiture <b>en lecture seule</b> : aucune écriture, aucun effacement de défaut, aucune réinitialisation. Véhicule à l'arrêt conseillé, contact mis. Compter une à deux minutes ; la lecture normale reprend ensuite.</p>
+      <div class="vt-ligne-champ">
+        <button class="btn" id="vtExploBtn" type="button">Lancer l'exploration (lecture seule)</button>
+        <button class="btn btn--ghost" id="vtExploCopie" type="button" disabled>Copier les résultats</button>
+        <a class="btn btn--ghost" href="/journal" target="_blank" rel="noopener">Journal du relais</a>
+      </div>
+      <div class="vt-statut"><span class="vt-point" id="vtExploPoint"></span><span id="vtExploStatut">Aucune exploration lancée.</span></div>
+      <div class="vt-explo-prog" aria-hidden="true"><i id="vtExploProg"></i></div>
+      <div class="vt-explo-res" id="vtExploRes"></div>
     </div>
   </details>
 
@@ -477,14 +575,40 @@
           <text class="vt-etiq" x="100" y="306">Coffre</text>
         </svg>
         <span class="pill pill--ok vt-recap" id="vtRecap">Tout est fermé</span>
+        <p class="vt-nd-note" id="vtPortesNote" hidden>Sur cette Mercedes, l'état des portes et des témoins passe par le réseau carrosserie, inaccessible par la prise OBD.</p>
       </section>
 
       <section class="card" aria-label="Témoins">
         <div class="vt-sec"><h2 class="card__title">Témoins</h2><span class="pill" id="vtTemNb">Aucun allumé</span></div>
         <div class="vt-temoins" id="vtTemoins"></div>
+        <p class="vt-nd-note" id="vtTemNote" hidden>Témoins du tableau de bord non fournis : seuls Moteur, Batterie et Liquide de refroidissement sont déduits des mesures.</p>
       </section>
     </div>
   </div>
+
+  <!-- GARDIEN DU DIESEL (FAP) : données constructeur "mb" -->
+  <section class="card vt-fap" id="vtFap" aria-label="Gardien du diesel">
+    <div class="vt-sec" style="margin-bottom:0"><h2 class="card__title">Gardien du diesel</h2><span class="vt-km" id="vtFapKm" hidden></span><span class="pill" id="vtFapEtat">–</span></div>
+    <div class="vt-regen" id="vtFapRegen" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.7 2.2-4.8.3 1.6 1 2.6 2.3 3.3C11 8.8 11.2 5.8 12 3z"/></svg><span><b>Régénération en cours probable</b> : évitez de couper le moteur.</span></div>
+    <div class="vt-fap-absent" id="vtFapAbsent"><span><b>Données constructeur non disponibles.</b> Le filtre à particules (FAP) se lit dans le calculateur moteur Mercedes, via l'appli « Relais OBD ».</span></div>
+    <div class="vt-fap-corps" id="vtFapCorps" hidden>
+      <div class="vt-fap-suie">
+        <span class="vt-lbl">Suie dans le filtre à particules</span>
+        <div class="vt-fap-val"><span id="vtFapSuie">n/d</span><small>g</small></div>
+        <div class="vt-fap-piste" id="vtFapPiste"><i></i><u style="left:50%"></u><u style="left:70%"></u></div>
+        <div class="vt-fap-reperes"><span style="left:0">0</span><span style="left:50%">~20 g</span><span style="left:70%">~28 g</span><span style="left:100%">40 g</span></div>
+      </div>
+      <div class="vt-fap-grille">
+        <div><span class="vt-lbl">Dernière régénération</span><b id="vtFapH" class="nd">n/d</b></div>
+        <div><span class="vt-lbl">Température FAP</span><b id="vtFapT" class="nd">n/d</b></div>
+        <div><span class="vt-lbl">Pression différentielle</span><b id="vtFapP" class="nd">n/d</b></div>
+        <div><span class="vt-lbl">Dilution de l'huile</span><b id="vtFapD" class="nd">n/d</b><span class="vt-nv">non vérifié</span></div>
+        <div><span class="vt-lbl">Papillon d'admission</span><b id="vtFapPap" class="nd">n/d</b></div>
+      </div>
+    </div>
+    <div class="vt-conseil" id="vtFapConseil" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg><span id="vtFapConseilTxt"></span></div>
+    <p class="vt-petit" id="vtFapPetit" hidden>Repères indicatifs, non officiels (relevés sur B180 CDI) : moins de ~20 g normal, ~20 à 28 g régénération bientôt, plus de ~28 g à surveiller.</p>
+  </section>
 
   <div class="vt-bas2">
     <section class="card" aria-label="Codes défauts">
@@ -523,6 +647,9 @@
         <tr><td><code>portes</code></td><td>objet de booléens (true = ouvert) : <code>avantGauche, avantDroite, arriereGauche, arriereDroite, coffre, capot</code></td></tr>
         <tr><td><code>feux</code></td><td>objet de booléens (true = allumé) : <code>moteur, huile, batterie, ceinture, freinMain, freins, abs, pneus, refroidissement</code></td></tr>
         <tr><td><code>defauts</code></td><td>tableau de codes DTC, ex. <code>["P0420"]</code> (liste complète à chaque envoi)</td></tr>
+        <tr><td><code>dispo</code></td><td>objet : <code>{"portes": false, "feux": false}</code> quand la voiture ne fournit pas ces informations</td></tr>
+        <tr><td><code>relais</code></td><td>objet : <code>etat</code> (texte), <code>boitier</code>, <code>cycle</code></td></tr>
+        <tr><td><code>mb</code></td><td>données constructeur du calculateur moteur : <code>suieG</code> (g), <code>fapDeltaP</code> (mbar), <code>fapTemp</code> (°C), <code>heuresRegen</code> (h), <code>dilutionHuile</code> (%), <code>railBar</code> (bar), <code>injectionMg</code> (mg/cp), <code>coupleNm</code> (Nm), <code>turboReel</code> et <code>turboConsigne</code> (mbar absolus), <code>debitAirKgh</code> (kg/h), <code>rapport</code></td></tr>
       </table>
       <pre class="vt-pre" id="vtExemple"></pre>
       <div><button class="btn btn--sm btn--ghost" id="vtCopieEx" type="button">Copier l'exemple</button></div>
@@ -536,10 +663,15 @@
       <p>La prise OBD2 (sous le volant) donne accès aux données moteur. Trois familles d'adaptateurs ELM327 existent :</p>
       <ul>
         <li><b>Bluetooth Low Energy (BLE, Bluetooth 4.0)</b> : le seul type que cette page peut lire directement, avec Chrome (source « Bluetooth OBD2 »). Vérifiez que l'adaptateur est bien « BLE » ou « 4.0 ».</li>
-        <li><b>Bluetooth classique (SPP)</b> : très répandu et peu cher, mais une page web ne peut pas s'y connecter. Il faut un relais (<code>relais-obd.py --port</code>) sur un PC, ou une appli intermédiaire.</li>
+        <li><b>Bluetooth classique (SPP)</b> : très répandu et peu cher, mais une page web ne peut pas s'y connecter. Il faut une appli intermédiaire (« Relais OBD ») ou le relais <code>relais-obd.py --port</code> sur un PC.</li>
         <li><b>Wi-Fi</b> : l'adaptateur crée son réseau (souvent <code>192.168.0.10:35000</code>). Une page web ne parle pas TCP : utilisez le relais <code>--tcp</code>. Attention, le téléphone perd alors sa connexion internet tant qu'il est sur ce Wi-Fi.</li>
       </ul>
-      <h3>2. Le relais sur téléphone (Termux)</h3>
+      <h3>2. Le relais sur téléphone : l'appli « Relais OBD »</h3>
+      <ul>
+        <li>Méthode principale : dans l'appli <b>Relais OBD</b>, démarrez le relais, puis ouvrez <code>http://localhost:8080/voiture.html</code> sur le même téléphone. La page se connecte seule à <code>ws://localhost:8080/ws</code>.</li>
+        <li>Le journal du relais est lisible sur <code>http://localhost:8080/journal</code>.</li>
+      </ul>
+      <p>Autre méthode (avancée) : le script Python dans Termux.</p>
       <ul>
         <li>Installez Termux (depuis F-Droid), puis : <code>pkg install python</code> et <code>pip install websockets pyserial</code>.</li>
         <li>Copiez <code>relais-obd.py</code> sur le téléphone et lancez <code>python relais-obd.py --tcp 192.168.0.10:35000</code> (adaptateur Wi-Fi).</li>
@@ -552,7 +684,7 @@
       <div class="vt-limite">
         <b>Limites, honnêtement.</b>
         <ul>
-          <li>Les portes, le coffre, le capot, la ceinture, le frein à main, l'ABS et la pression des pneus ne sont <b>pas</b> des PID OBD2 standards : en Bluetooth direct ou avec le relais, ils resteront éteints.</li>
+          <li>Les portes, le coffre, le capot, la ceinture, le frein à main, l'ABS et la pression des pneus ne sont <b>pas</b> des PID OBD2 standards : la page affiche alors « Non fourni par la voiture ». Sur la Classe B, ils passent par le réseau carrosserie, derrière la passerelle.</li>
           <li>Selon le modèle, certains PID manquent (carburant 012F, consommation 015E sont souvent absents ; la plupart des voitures anciennes n'ont pas de tension en 0142).</li>
           <li>Seuls les codes défauts moteur (mode 03) sont lus, pas ceux de l'ABS, des airbags ou de la carrosserie.</li>
           <li>La liaison Bluetooth de cette page est expérimentale : les adaptateurs BLE se comportent très différemment selon les marques.</li>
@@ -580,18 +712,27 @@
 
     /* ================= ÉTAT UNIQUE ================= */
     var PORTES = { avantGauche: "Porte avant gauche", avantDroite: "Porte avant droite", arriereGauche: "Porte arrière gauche", arriereDroite: "Porte arrière droite", coffre: "Coffre", capot: "Capot" };
-    var NUMS = ["vitesse", "regime", "temperatureMoteur", "carburantPct", "tensionBatterie", "consoInstantanee", "temperatureAdmission", "chargeMoteur", "suralimentation", "debitAir", "pedale"];
-    var etat = { vitesse: null, regime: null, temperatureMoteur: null, carburantPct: null, tensionBatterie: null, consoInstantanee: null, temperatureAdmission: null, chargeMoteur: null, suralimentation: null, debitAir: null, pedale: null,
+    var NUMS = ["vitesse", "regime", "temperatureMoteur", "carburantPct", "tensionBatterie", "consoInstantanee", "temperatureAdmission", "chargeMoteur", "suralimentation", "debitAir", "pedale", "papillon"];
+    var etat = { vitesse: null, regime: null, temperatureMoteur: null, carburantPct: null, tensionBatterie: null, consoInstantanee: null, temperatureAdmission: null, chargeMoteur: null, suralimentation: null, debitAir: null, pedale: null, papillon: null,
       portes: { avantGauche: false, avantDroite: false, arriereGauche: false, arriereDroite: false, coffre: false, capot: false },
       feux: { moteur: false, huile: false, batterie: false, ceinture: false, freinMain: false, freins: false, abs: false, pneus: false, refroidissement: false },
-      defauts: [] };
+      defauts: [], mb: {} };
     var maj = 0; /* horodatage de la dernière donnée reçue */
+    /* données constructeur (clé "mb", calculateur moteur Mercedes) : une clé absente = non supportée */
+    var MB = ["suieG", "fapDeltaP", "fapTemp", "heuresRegen", "dilutionHuile", "railBar", "injectionMg", "coupleNm", "turboReel", "turboConsigne", "debitAirKgh", "rapport", "kilometrage"];
+    var MB_NOMS = { suieG: ["Suie FAP", "g", 1], fapDeltaP: ["Pression différentielle FAP", "mbar", 0], fapTemp: ["Température FAP", "°C", 0], heuresRegen: ["Depuis la dernière régénération", "h", 1],
+      dilutionHuile: ["Dilution de l'huile (non vérifié)", "%", 1], railBar: ["Pression rail", "bar", 0], injectionMg: ["Injection", "mg/cp", 1], coupleNm: ["Couple", "Nm", 0], turboReel: ["Turbo réel", "mbar", 0],
+      turboConsigne: ["Turbo consigne", "mbar", 0], debitAirKgh: ["Débit d'air", "kg/h", 0], rapport: ["Rapport engagé", "", 0], kilometrage: ["Kilométrage", "km", 0] };
+    /* portes/feux : affichés seulement si réellement reçus (et non déclarés indisponibles par le relais) */
+    var recu = { portes: false, feux: false }, dispo = { portes: null, feux: null }, relaisInfo = null, mbMaj = 0, baroMbar = null;
+    function fourni(g) { return dispo[g] !== false && recu[g]; }
 
     function reinitEtat() {
       NUMS.forEach(function (k) { etat[k] = null; });
       Object.keys(etat.portes).forEach(function (k) { etat.portes[k] = false; });
       Object.keys(etat.feux).forEach(function (k) { etat.feux[k] = false; });
-      etat.defauts = []; maj = 0;
+      etat.defauts = []; etat.mb = {}; maj = 0;
+      recu.portes = recu.feux = false; dispo.portes = dispo.feux = null; relaisInfo = null; mbMaj = 0; baroMbar = null;
     }
     function appliquer(m) {
       if (!m || typeof m !== "object") return;
@@ -599,6 +740,13 @@
       ["portes", "feux"].forEach(function (g) {
         if (m[g] && typeof m[g] === "object") Object.keys(etat[g]).forEach(function (k) { if (typeof m[g][k] === "boolean") etat[g][k] = m[g][k]; else if (m[g][k] === 0 || m[g][k] === 1) etat[g][k] = !!m[g][k]; });
       });
+      ["portes", "feux"].forEach(function (g) { if (m[g] && typeof m[g] === "object") recu[g] = true; });
+      if (m.dispo && typeof m.dispo === "object") ["portes", "feux"].forEach(function (g) { if (typeof m.dispo[g] === "boolean") dispo[g] = m.dispo[g]; });
+      if (m.relais && typeof m.relais === "object") relaisInfo = m.relais;
+      if (m.mb && typeof m.mb === "object") {
+        MB.forEach(function (k) { var v = m.mb[k]; if (typeof v === "string" && v.trim() !== "") v = Number(v); if (typeof v === "number" && isFinite(v)) { etat.mb[k] = v; mbMaj = Date.now(); } else if (v === null) delete etat.mb[k]; });
+        if (typeof m.mb.regenProbable === "boolean") { etat.mb.regenProbable = m.mb.regenProbable; mbMaj = Date.now(); } else if (m.mb.regenProbable === null) delete etat.mb.regenProbable;
+      }
       if (Array.isArray(m.defauts)) etat.defauts = m.defauts.map(function (c) { return String(c).trim().toUpperCase(); }).filter(function (c) { return /^[PCBU][0-9A-F]{4}$/.test(c); }).filter(function (c, i, a) { return a.indexOf(c) === i; });
       maj = Date.now();
     }
@@ -668,18 +816,40 @@
       { cle: "chargeMoteur", nom: "Charge moteur", unite: "%", max: 100, d: 0 },
       { cle: "temperatureAdmission", nom: "Temp. admission", unite: "°C", max: 80, d: 0, min: -10 },
       { cle: "carburantPct", nom: "Carburant", unite: "%", max: 100, d: 0, opt: true },
-      { cle: "consoInstantanee", nom: "Conso instantanée", unite: "L/100", max: 20, d: 1, opt: true }
+      { cle: "consoInstantanee", nom: "Conso instantanée", unite: "L/100", max: 20, d: 1, opt: true },
+      /* données constructeur (mb) : tuiles visibles seulement quand la valeur arrive */
+      { mb: "turboReel", nom: "Turbo réel / consigne", unite: "bar", min: -0.2, max: 1.6, d: 2, turbo: true },
+      { mb: "coupleNm", nom: "Couple", unite: "Nm", max: 220, d: 0 },
+      { mb: "rapport", nom: "Rapport engagé", unite: "", max: 6, d: 0, brut: true, texte: function (v) { return v <= 0 ? "N" : String(Math.round(v)); } },
+      { mb: "railBar", nom: "Pression rail", unite: "bar", max: 1800, d: 0 },
+      { mb: "injectionMg", nom: "Injection", unite: "mg/cp", max: 50, d: 1 }
     ];
+    function baroRef() { return baroMbar != null && baroMbar > 600 && baroMbar < 1100 ? baroMbar : 1013; }
+    function relBar(mbar) { return (mbar - baroRef()) / 1000; }
+    function signe(v, d) { return (v >= 0 ? "+" : "−") + fmt(Math.abs(v), d); }
     var tuilesEl = $("vtTuiles");
     TUILES.forEach(function (t) {
-      var d = document.createElement("div"); d.className = "stat vt-tuile";
-      d.innerHTML = '<span class="vt-lbl">' + t.nom + '</span><span class="vt-num">–<small>' + t.unite + '</small></span><div class="vt-barre"><i></i></div>';
-      tuilesEl.appendChild(d); t.num = d.querySelector(".vt-num"); t.bar = d.querySelector("i"); t.disp = null; t.txt = "";
+      var d = document.createElement("div"); d.className = "stat vt-tuile" + (t.mb ? " vt-mb" : "") + (t.turbo ? " large" : "");
+      d.innerHTML = '<span class="vt-lbl">' + t.nom + '</span><span class="vt-num">–<small>' + t.unite + '</small></span>' + (t.turbo ? '<div class="vt-sub"></div>' : '') + '<div class="vt-barre"><i></i>' + (t.turbo ? '<b></b>' : '') + '</div>';
+      if (t.mb) d.hidden = true;
+      tuilesEl.appendChild(d); t.box = d; t.num = d.querySelector(".vt-num"); t.bar = d.querySelector("i"); t.mark = d.querySelector(".vt-barre b"); t.sub = d.querySelector(".vt-sub"); t.disp = null; t.txt = ""; t.subTxt = "";
     });
+    function valTuile(t) {
+      if (!t.mb) return etat[t.cle];
+      var v = etat.mb[t.mb]; if (v == null) return null;
+      return t.turbo ? relBar(v) : v;
+    }
     function majTuile(t, v) {
-      var s = v == null ? (t.opt && source !== "demo" ? "n/d" : "–") : fmt(v, t.d);
+      if (t.mb) { var vis = v != null; if (t.box.hidden === vis) t.box.hidden = !vis; if (!vis) return; }
+      var s = v == null ? (t.opt && source !== "demo" ? "n/d" : "–") : t.texte ? t.texte(v) : t.turbo ? signe(v, t.d) : fmt(v, t.d);
       if (s !== t.txt) { t.txt = s; t.num.firstChild.nodeValue = s; var un = t.num.querySelector("small"); if (un) un.style.display = s === "n/d" ? "none" : ""; }
       var mn = t.min || 0; t.bar.style.width = (v == null ? 0 : clamp((v - mn) / (t.max - mn), 0, 1) * 100).toFixed(1) + "%";
+      if (t.turbo) {
+        var c = etat.mb.turboConsigne, r = etat.mb.turboReel, st;
+        if (c != null) { var cr = relBar(c); t.mark.style.display = ""; t.mark.style.left = (clamp((cr - mn) / (t.max - mn), 0, 1) * 100).toFixed(1) + "%"; st = "consigne " + signe(cr, 2) + " bar · " + Math.round(r) + " / " + Math.round(c) + " mbar abs"; }
+        else { t.mark.style.display = "none"; st = Math.round(r) + " mbar abs · consigne n/d"; }
+        if (st !== t.subTxt) { t.subTxt = st; t.sub.textContent = st; }
+      }
     }
 
     /* boucle d'animation : lissage vers l'état */
@@ -695,8 +865,8 @@
         majJauge(j, j.disp);
       });
       TUILES.forEach(function (t) {
-        var c = etat[t.cle];
-        if (c == null) t.disp = null; else if (t.disp == null) t.disp = c; else t.disp += (c - t.disp) * k;
+        var c = valTuile(t);
+        if (c == null) t.disp = null; else if (t.disp == null || t.brut) t.disp = c; else t.disp += (c - t.disp) * k;
         majTuile(t, t.disp);
       });
       requestAnimationFrame(boucle);
@@ -718,6 +888,7 @@
     var temEl = $("vtTemoins");
     TEM.forEach(function (t) {
       var d = document.createElement("div"); d.className = "vt-temoin " + t.c; d.setAttribute("role", "img"); d.setAttribute("aria-label", t.nom + " : éteint");
+      if (t.k === "moteur" || t.k === "batterie" || t.k === "refroidissement") d.classList.add("calc"); /* déduits des mesures OBD */
       d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + t.s + '</svg><span>' + t.nom + '</span>';
       temEl.appendChild(d); t.el = d; t.on = null;
     });
@@ -730,14 +901,21 @@
       if (k === "refroidissement") return etat.temperatureMoteur != null && etat.temperatureMoteur > 108;
       return false;
     }
+    var sigTem = "";
     function majTemoins() {
-      var n = 0;
+      var n = 0, ok = fourni("feux");
       TEM.forEach(function (t) {
         var on = lampe(t.k); if (on) n++;
-        if (on !== t.on) { t.on = on; t.el.classList.toggle("on", on); t.el.setAttribute("aria-label", t.nom + (on ? " : allumé" : " : éteint")); }
+        var nd = !ok && !t.el.classList.contains("calc");
+        var sg = on + "|" + nd;
+        if (sg !== t.on) { t.on = sg; t.el.classList.toggle("on", on); t.el.setAttribute("aria-label", t.nom + (on ? " : allumé" : nd ? " : non fourni" : " : éteint")); }
       });
-      $("vtTemNb").textContent = n === 0 ? "Aucun allumé" : n + (n > 1 ? " allumés" : " allumé");
-      $("vtTemNb").className = "pill" + (n ? " pill--warn" : "");
+      var txt = n ? n + (n > 1 ? " allumés" : " allumé") : ok ? "Aucun allumé" : maj > 0 ? "Non fourni par la voiture" : "En attente";
+      var cl = "pill" + (n ? " pill--warn" : ok ? "" : " vt-nd");
+      var sig = txt + cl + ok;
+      if (sig === sigTem) return; sigTem = sig;
+      $("vtTemNb").textContent = txt; $("vtTemNb").className = cl;
+      temEl.classList.toggle("nd", !ok); $("vtTemNote").hidden = ok || maj <= 0;
     }
 
     /* ================= PORTES ================= */
@@ -745,9 +923,16 @@
     Array.prototype.forEach.call(document.querySelectorAll(".vt-elt"), function (e) { carEls[e.getAttribute("data-k")] = e; });
     var sigPortes = "", alerteVisible = false;
     function majPortes() {
-      var ouv = Object.keys(PORTES).filter(function (k) { return etat.portes[k]; });
-      Object.keys(carEls).forEach(function (k) { carEls[k].classList.toggle("ouvert", !!etat.portes[k]); });
+      var ok = fourni("portes");
+      var ouv = ok ? Object.keys(PORTES).filter(function (k) { return etat.portes[k]; }) : [];
+      Object.keys(carEls).forEach(function (k) { carEls[k].classList.toggle("ouvert", ok && !!etat.portes[k]); });
       var r = $("vtRecap");
+      document.querySelector(".vt-voiture").classList.toggle("nd", !ok); $("vtPortesNote").hidden = ok || maj <= 0;
+      if (!ok) {
+        r.textContent = maj > 0 ? "Non fourni par la voiture" : "En attente des données"; r.className = "pill vt-recap vt-nd";
+        if (alerteVisible) { alerteVisible = false; $("vtAlerte").hidden = true; }
+        return;
+      }
       var noms = ouv.map(function (k) { return PORTES[k] + " ouvert" + (k === "coffre" || k === "capot" ? "" : "e"); });
       r.textContent = ouv.length ? noms.join(" · ") : "Tout est fermé";
       r.className = "pill vt-recap " + (ouv.length ? "pill--danger" : "pill--ok");
@@ -873,10 +1058,18 @@
       f("Carburant", etat.carburantPct, "%", 0); f("Tension batterie", etat.tensionBatterie, "V", 1); f("Conso instantanée", etat.consoInstantanee, "L/100", 1);
       f("Température admission", etat.temperatureAdmission, "°C", 0); f("Charge moteur", etat.chargeMoteur, "%", 0);
       f("Turbo", etat.suralimentation, "bar", 2); f("Débit d'air", etat.debitAir, "g/s", 1); f("Pédale", etat.pedale, "%", 0);
+      if (etat.papillon != null) f("Papillon d'admission", etat.papillon, "%", 0);
+      var mbk = MB.filter(function (k) { return etat.mb[k] != null; });
+      if (mbk.length || etat.mb.regenProbable != null) {
+        l.push("", "Données constructeur (calculateur moteur) :");
+        mbk.forEach(function (k) { var x = MB_NOMS[k]; l.push("  " + x[0] + " : " + (k === "rapport" ? (etat.mb[k] <= 0 ? "N" : Math.round(etat.mb[k])) : fmt(etat.mb[k], x[2]) + " " + x[1])); });
+        if (etat.mb.regenProbable != null) l.push("  Régénération FAP probable : " + (etat.mb.regenProbable ? "oui" : "non"));
+      }
       var ouv = Object.keys(PORTES).filter(function (k) { return etat.portes[k]; }).map(function (k) { return PORTES[k]; });
-      l.push("", "Ouvrants ouverts : " + (ouv.length ? ouv.join(", ") : "aucun"));
+      l.push("", "Ouvrants ouverts : " + (!fourni("portes") ? "non fourni par la voiture" : ouv.length ? ouv.join(", ") : "aucun"));
       var al = TEM.filter(function (t) { return lampe(t.k); }).map(function (t) { return t.nom; });
-      l.push("Témoins allumés : " + (al.length ? al.join(", ") : "aucun"));
+      if (fourni("feux")) l.push("Témoins allumés : " + (al.length ? al.join(", ") : "aucun"));
+      else l.push("Témoins : non fournis par la voiture" + (al.length ? " ; déduits des mesures : " + al.join(", ") : ""));
       return l.join("\n");
     }
     $("vtCopie").addEventListener("click", function () { LN.tap(); copier(rapport(), "Rapport copié"); });
@@ -887,7 +1080,8 @@
     var SPARKS = [
       { cle: "v", nom: "Vitesse", u: "km/h", d: 0, col: "var(--accent)" },
       { cle: "tc", nom: "Température", u: "°C", d: 0, col: "var(--warn)" },
-      { cle: "u", nom: "Tension", u: "V", d: 1, col: "var(--ok)" }
+      { cle: "u", nom: "Tension", u: "V", d: 1, col: "var(--ok)" },
+      { cle: "sg", nom: "Suie FAP", u: "g", d: 1, col: "var(--text-2)", opt: true }
     ];
     var sparkEl = $("vtSparks");
     SPARKS.forEach(function (s, i) {
@@ -900,6 +1094,7 @@
       SPARKS.forEach(function (s) {
         var vals = histo.map(function (h) { return h[s.cle]; }).filter(function (v) { return typeof v === "number"; });
         var d = s.d_, b = d.querySelector("b"), li = d.querySelector(".ligne"), ai = d.querySelector(".aire");
+        if (s.opt) { d.hidden = !vals.length; if (!vals.length) return; }
         if (vals.length < 2) { b.textContent = "–"; li.setAttribute("points", ""); ai.setAttribute("d", ""); d.querySelector(".mn").textContent = "En attente de données"; d.querySelector(".mx").textContent = ""; return; }
         var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals); if (mx - mn < 1e-6) { mn -= 1; mx += 1; }
         var pts = vals.map(function (v, i) { return (i / (vals.length - 1) * 300).toFixed(1) + "," + (60 - (v - mn) / (mx - mn) * 56).toFixed(1); });
@@ -918,7 +1113,8 @@
     function echantillon() {
       if (document.hidden) return;
       if (etat.vitesse == null && etat.temperatureMoteur == null && etat.tensionBatterie == null) return;
-      histo.push({ t: Date.now(), r: etat.regime == null ? null : Math.round(etat.regime), cb: etat.carburantPct == null ? null : Math.round(etat.carburantPct), v: etat.vitesse == null ? null : Math.round(etat.vitesse), tc: etat.temperatureMoteur == null ? null : Math.round(etat.temperatureMoteur), u: etat.tensionBatterie == null ? null : Math.round(etat.tensionBatterie * 100) / 100, d: source === "demo" ? 1 : 0 });
+      histo.push({ t: Date.now(), r: etat.regime == null ? null : Math.round(etat.regime), cb: etat.carburantPct == null ? null : Math.round(etat.carburantPct), v: etat.vitesse == null ? null : Math.round(etat.vitesse), tc: etat.temperatureMoteur == null ? null : Math.round(etat.temperatureMoteur), u: etat.tensionBatterie == null ? null : Math.round(etat.tensionBatterie * 100) / 100,
+        sg: etat.mb.suieG == null ? undefined : Math.round(etat.mb.suieG * 10) / 10, ft: etat.mb.fapTemp == null ? undefined : Math.round(etat.mb.fapTemp), d: source === "demo" ? 1 : 0 });
       sauveHisto(); majHisto();
     }
     function amorceHisto() {
@@ -926,7 +1122,7 @@
       var now = Date.now(), N = 48;
       for (var i = 0; i < N; i++) {
         var x = i / N;
-        histo.push({ t: now - (N - i) * 10000, v: Math.round(Math.max(0, 55 + 40 * Math.sin(x * 9) * Math.sin(x * 3.1 + .4))), tc: Math.round(52 + 38 * (1 - Math.exp(-x * 3))), u: Math.round((14.0 + 0.25 * Math.sin(x * 6)) * 100) / 100, d: 1 });
+        histo.push({ t: now - (N - i) * 10000, v: Math.round(Math.max(0, 55 + 40 * Math.sin(x * 9) * Math.sin(x * 3.1 + .4))), tc: Math.round(52 + 38 * (1 - Math.exp(-x * 3))), u: Math.round((14.0 + 0.25 * Math.sin(x * 6)) * 100) / 100, sg: Math.round((15 + x * 4.5 + Math.sin(x * 7) * 0.3) * 10) / 10, d: 1 });
       }
       sauveHisto();
     }
@@ -937,7 +1133,8 @@
     var D = null;
     var RAPP = [118, 66, 43, 31, 24, 19.5], SEUIL = [0, 18, 35, 55, 80, 110];
     function demoInit() {
-      D = { t: 0, phase: "arret", pt: 0, vit: 0, cible: 0, dure: 40, seg: 0, temp: 46, carb: 64, rpm: 800, gear: 0, shift: 0, sport: 0, evts: [{ t: 2.5, k: "avantGauche", v: true }, { t: 6.5, k: "avantGauche", v: false }], dtcPhase: 0, dtc: [], premier: true, acc: 0 };
+      D = { t: 0, phase: "arret", pt: 0, vit: 0, cible: 0, dure: 40, seg: 0, temp: 46, carb: 64, rpm: 800, gear: 0, shift: 0, sport: 0, evts: [{ t: 2.5, k: "avantGauche", v: true }, { t: 6.5, k: "avantGauche", v: false }], dtcPhase: 0, dtc: [], premier: true, acc: 0,
+        suie: 18.6, regen: 0, hreg: 5.2, km: 128452.4, ftemp: 120, dil: 2.6 };
       testeAmpoules = Date.now() + 1500;
     }
     function demoPas(dt) {
@@ -980,7 +1177,24 @@
         feux: { ceinture: ceint, freinMain: d.phase === "arret" && d.pt > 0.5 }, defauts: dtc
       };
       var pObj = {}; for (var kp in portes) pObj[kp] = portes[kp];
-      m2.portes = pObj; return m2;
+      m2.portes = pObj;
+      /* données constructeur simulées : la suie monte en roulant, régénération vers ~27,5 g */
+      var roule = d.vit > 3, ch = m2.chargeMoteur;
+      if (d.regen > 0) { d.regen -= dt; d.suie = Math.max(4, d.suie - dt * 0.3); if (d.regen <= 0) { d.hreg = 0; } }
+      else { if (roule) d.suie += dt * (0.035 + ch * 0.0012); if (d.suie > 27.5 && d.vit > 30) d.regen = 45; }
+      d.hreg += dt / 60; d.km += d.vit * dt / 3600; d.dil += dt * 0.00002;
+      var ftc = d.regen > 0 ? 610 : 140 + rpm * 0.05 + ch * 2.2 + d.vit * 0.4;
+      d.ftemp += (ftc - d.ftemp) * Math.min(1, dt / 12);
+      var tReel = 1013 + m2.suralimentation * 1000;
+      m2.papillon = clamp((d.regen > 0 ? 71 : 89.6) + (Math.random() - .5) * 0.8, 0, 100);
+      m2.mb = {
+        suieG: d.suie, fapTemp: d.ftemp, heuresRegen: d.hreg, dilutionHuile: d.dil, fapDeltaP: 2 + m2.debitAir * 0.35 * (1 + d.suie / 25),
+        railBar: clamp(270 + rpm * 0.22 + ch * 7, 250, 1700), injectionMg: roule ? clamp(3 + ch * 0.4 + Math.max(0, a) * 3, 0, 48) : 4.2 + (Math.random() - .5) * .3,
+        coupleNm: roule ? clamp((ch - 14) * 2.7 + Math.max(0, a) * 12, 0, 200) : 14 + (Math.random() - .5) * 2,
+        turboReel: tReel, turboConsigne: tReel + (a > 0.5 ? 70 : 12) + (Math.random() - .5) * 8, debitAirKgh: m2.debitAir * 3.6,
+        rapport: roule ? d.gear + 1 : 0, kilometrage: d.km, regenProbable: d.regen > 0 || d.ftemp > 450
+      };
+      return m2;
     }
     var demoTimer = null;
     function demoDemarre() {
@@ -1015,7 +1229,7 @@
       var cette = ws;
       cette.onopen = function () { wsEssais = 0; statutWs("Connecté à " + adr + " · en attente de données", "att"); };
       cette.onmessage = function (ev) {
-        try { var m = JSON.parse(ev.data); appliquer(m); wsDernier = Date.now(); if (cette === ws) statutWs("Connecté à " + adr + " · données reçues", "ok"); } catch (e) { statutWs("Message reçu illisible (JSON attendu)", "att"); }
+        try { var m = JSON.parse(ev.data); appliquer(m); wsDernier = Date.now(); if (cette === ws) { var re = relaisInfo && relaisInfo.etat ? String(relaisInfo.etat) : ""; statutWs("Connecté à " + adr + " · " + (/xplor/i.test(re) ? re + " (valeurs figées)" : "données reçues"), /xplor/i.test(re) ? "att" : "ok"); } } catch (e) { statutWs("Message reçu illisible (JSON attendu)", "att"); }
       };
       cette.onerror = function () { /* onclose suit toujours */ };
       cette.onclose = function () { if (cette !== ws) return; ws = null; if (wsVoulu) { statutWs("Connexion perdue · nouvelle tentative…", "ko"); wsPlanifie(); } };
@@ -1081,7 +1295,7 @@
       });
       return codes;
     }
-    var PIDS_RAPIDES = ["0C", "0D", "0B", "10", "49"], PIDS_LENTS = ["05", "0F", "04", "42", "33", "2F", "5E"], PIDS = PIDS_RAPIDES.concat(PIDS_LENTS);
+    var PIDS_RAPIDES = ["0C", "0D", "0B", "10", "49"], PIDS_LENTS = ["05", "0F", "04", "42", "33", "11", "2F", "5E"], PIDS = PIDS_RAPIDES.concat(PIDS_LENTS);
     async function bleBoucle() {
       var manque = {}, cycle = 0, vit = 0, baro = 101.3, map = null;
       while (ble.actif) {
@@ -1101,7 +1315,8 @@
           else if (pid === "04") m.chargeMoteur = A * 100 / 255;
           else if (pid === "0F") m.temperatureAdmission = A - 40;
           else if (pid === "0B") map = A;
-          else if (pid === "33") baro = A;
+          else if (pid === "33") { baro = A; baroMbar = A * 10; }
+          else if (pid === "11") m.papillon = A * 100 / 255;
           else if (pid === "10") m.debitAir = (A * 256 + B) / 100;
           else if (pid === "49") m.pedale = A * 100 / 255;
         }
@@ -1158,7 +1373,7 @@
     $("vtBleStop").addEventListener("click", function () { LN.tap(); bleArrete(); statutBle("Déconnecté", ""); $("vtBleBtn").hidden = false; $("vtBleStop").hidden = true; });
     function bleArrete() { ble.manuel = true; ble.actif = false; ble.att = null; try { if (ble.dev && ble.dev.gatt && ble.dev.gatt.connected) ble.dev.gatt.disconnect(); } catch (e) {} ble.dev = null; ble.ecr = null; ble.notif = null; }
     function bleIndispo() {
-      statutBle("Web Bluetooth indisponible ici (il faut Chrome, HTTPS ou localhost, et un appareil compatible). Utilisez plutôt la source WebSocket avec le relais relais-obd.py.", "ko");
+      statutBle("Web Bluetooth indisponible ici (il faut Chrome, HTTPS ou localhost, et un appareil compatible). Utilisez plutôt la source WebSocket avec l'appli « Relais OBD ».", "ko");
       $("vtBleBtn").disabled = true; $("vtBleVersWs").hidden = false;
     }
     $("vtBleVersWs").addEventListener("click", function () { LN.tap(); choisir("ws"); });
@@ -1195,7 +1410,37 @@
     }
     Array.prototype.forEach.call(document.querySelectorAll("[data-src]"), function (b) { b.addEventListener("click", function () { choisir(b.getAttribute("data-src")); }); });
 
-    function rafraichit() { majTemoins(); majPortes(); majDtc(); }
+    /* ================= GARDIEN DU DIESEL (FAP) ================= */
+    function poseTxt(id, t) { var e = $(id); if (e.textContent !== t) e.textContent = t; return e; }
+    function poseVal(id, v, d, u) {
+      var e = $(id), nd = v == null, h = nd ? "n/d" : fmt(v, d) + "<small>" + u + "</small>";
+      if (e.innerHTML !== h) e.innerHTML = h; e.classList.toggle("nd", nd);
+    }
+    function majFap() {
+      var mb = etat.mb, a = Object.keys(mb).length > 0;
+      $("vtFapAbsent").hidden = a; $("vtFapCorps").hidden = !a;
+      var pill = $("vtFapEtat");
+      if (!a) { poseTxt("vtFapEtat", "Non disponible"); pill.className = "pill vt-nd"; $("vtFapConseil").hidden = true; $("vtFapPetit").hidden = true; $("vtFapRegen").hidden = true; $("vtFapKm").hidden = true; return; }
+      var sg = mb.suieG, ft = mb.fapTemp;
+      poseTxt("vtFapSuie", sg == null ? "n/d" : fmt(sg, 1));
+      var pi = $("vtFapPiste"); pi.firstChild.style.width = (sg == null ? 0 : clamp(sg / 40, 0, 1) * 100).toFixed(1) + "%"; pi.classList.toggle("warn", sg != null && sg > 28);
+      poseVal("vtFapH", mb.heuresRegen, 1, "h"); poseVal("vtFapT", ft, 0, "°C"); poseVal("vtFapP", mb.fapDeltaP, 0, "mbar"); poseVal("vtFapD", mb.dilutionHuile, 1, "%"); poseVal("vtFapPap", etat.papillon, 0, "%");
+      var km = $("vtFapKm"); km.hidden = mb.kilometrage == null;
+      if (mb.kilometrage != null) poseTxt("vtFapKm", Math.round(mb.kilometrage).toLocaleString("fr-FR") + " km");
+      var regen = mb.regenProbable === true || (ft != null && ft > 450);
+      $("vtFapRegen").hidden = !regen;
+      var et, cl, cs, cw = false;
+      if (regen) { et = "Régénération en cours"; cl = "pill--warn"; cs = "Le filtre brûle la suie accumulée : laissez la régénération se terminer, idéalement en roulant à allure régulière."; }
+      else if (sg == null) { et = "Suie n/d"; cl = ""; cs = "Masse de suie pas encore lue : les données constructeur arrivent peu à peu (deux par cycle). Si elle reste n/d, ce calculateur ne la fournit pas."; }
+      else if (sg > 28) { et = "À surveiller"; cl = "pill--warn"; cw = true; cs = "Suie élevée : roulez 15–20 min sur route/voie rapide au-delà de ~2000 tr/min pour permettre la régénération. Si le niveau ne baisse pas, faites contrôler le filtre à particules."; }
+      else if (sg >= 20) { et = "Régénération bientôt"; cl = "pill--info"; cs = "Régénération probable bientôt : si possible, roulez 15–20 min sur route/voie rapide au-delà de ~2000 tr/min."; }
+      else { et = "Normal"; cl = "pill--ok"; cs = "Filtre à particules dans la zone normale : rien à faire."; }
+      poseTxt("vtFapEtat", et); pill.className = "pill " + cl;
+      $("vtFapConseil").hidden = !cs; $("vtFapConseil").className = "vt-conseil" + (cw ? " warn" : ""); poseTxt("vtFapConseilTxt", cs);
+      $("vtFapPetit").hidden = sg == null;
+    }
+
+    function rafraichit() { majTemoins(); majPortes(); majDtc(); majFap(); }
     setInterval(function () { rafraichit(); majBadge(); }, 250);
 
     /* exemple copiable */
@@ -1312,10 +1557,10 @@
     function etapeMesures(m, e, relais) {
       var r = resumeMesures(m), n = r.ok.length;
       var vital = typeof m.vitesse === "number" || typeof m.regime === "number" || typeof m.temperatureMoteur === "number";
-      if (!n) { e.ko("Aucune mesure disponible dans les données reçues.", relais ? "La liaison existe mais la voiture ne répond pas : contact mis (ou moteur démarré) ? Boîtier bien enfoncé ? Regardez la fenêtre du relais : un message ERREUR ou ATTENTION y explique la cause. Sinon essayez un autre boîtier." : "Contact mis (ou moteur démarré) ? Boîtier bien enfoncé ? Une voiture ancienne (avant 2001 essence, 2004 diesel) peut ne pas supporter l'OBD2."); return 0; }
-      if (!vital || r.ko.length > 4) e.warn(n + " mesure" + (n > 1 ? "s" : "") + " sur 8 : " + r.ok.join(", ") + ". Manque : " + r.ko.join(", ") + ".", "Essayez moteur démarré : certaines mesures n'apparaissent qu'au démarrage. Les mesures absentes dépendent du modèle de voiture, ce n'est pas une panne.");
-      else if (r.ko.length) e.ok(n + " mesures sur 8 : " + r.ok.join(", ") + ". Absentes (normal selon le modèle) : " + r.ko.join(", ") + ".");
-      else e.ok("Les 8 mesures sont disponibles : " + r.ok.join(", ") + ".");
+      if (!n) { e.ko("Aucune mesure disponible dans les données reçues.", relais ? "La liaison existe mais la voiture ne répond pas : contact mis (ou moteur démarré) ? Boîtier bien enfoncé ? Lisez le journal du relais (appli : http://localhost:8080/journal) : un message ERREUR ou ATTENTION y explique la cause. Sinon essayez un autre boîtier." : "Contact mis (ou moteur démarré) ? Boîtier bien enfoncé ? Une voiture ancienne (avant 2001 essence, 2004 diesel) peut ne pas supporter l'OBD2."); return 0; }
+      if (!vital || r.ko.length > 4) e.warn(n + " mesure" + (n > 1 ? "s" : "") + " sur " + MESURES.length + " : " + r.ok.join(", ") + ". Manque : " + r.ko.join(", ") + ".", "Essayez moteur démarré : certaines mesures n'apparaissent qu'au démarrage. Les mesures absentes dépendent du modèle de voiture, ce n'est pas une panne.");
+      else if (r.ko.length) e.ok(n + " mesures sur " + MESURES.length + " : " + r.ok.join(", ") + ". Absentes (normal selon le modèle) : " + r.ko.join(", ") + ".");
+      else e.ok("Les " + MESURES.length + " mesures sont disponibles : " + r.ok.join(", ") + ".");
       return n;
     }
     function aFaitConnecter(fn) { return [{ t: "Connecter maintenant", f: fn }]; }
@@ -1328,22 +1573,42 @@
         { t: "Source WebSocket", f: function () { choisir("ws"); window.scrollTo({ top: 0 }); } }, { t: "Source Bluetooth OBD2", ghost: true, f: function () { choisir("ble"); window.scrollTo({ top: 0 }); } }]);
     }
 
-    function wsEssai(adr) {
+    var ATTENTE_MESURES = 15000; /* le relais envoie d'abord des messages sans mesure (initialisation du boîtier) */
+    function aMesure(m) { return MESURES.some(function (x) { return typeof m[x[0]] === "number"; }); }
+    function wsEssai(adr, suivi) {
+      suivi = suivi || {};
       return new Promise(function (resolve) {
-        var r = { ouvert: false, coupe: false, brut: null, m: {}, nb: 0, json: false }, w, fini = false, tO, tD, t1;
+        var r = { ouvert: false, coupe: false, brut: null, m: {}, nb: 0, json: false, mb: 0, relais: null }, w, fini = false, tO, tD, t1, attente = false;
         function fin() { if (fini) return; fini = true; clearTimeout(tO); clearTimeout(tD); clearTimeout(t1); try { w.onopen = w.onmessage = w.onclose = w.onerror = null; w.close(); } catch (e) {} resolve(r); }
         try { w = new WebSocket(adr); } catch (e) { r.erreur = e && e.message ? e.message : "adresse invalide"; resolve(r); return; }
         tO = setTimeout(fin, 8000);
-        w.onopen = function () { r.ouvert = true; clearTimeout(tO); tD = setTimeout(fin, 7000); };
+        w.onopen = function () { r.ouvert = true; clearTimeout(tO); tD = setTimeout(fin, ATTENTE_MESURES); if (suivi.ouvert) suivi.ouvert(); };
         w.onmessage = function (ev) {
           r.nb++;
           try {
-            var o = JSON.parse(ev.data); if (o && typeof o === "object") { r.json = true; MESURES.forEach(function (x) { var v = o[x[0]]; if (typeof v === "string" && v.trim() !== "") v = Number(v); if (typeof v === "number" && isFinite(v)) r.m[x[0]] = v; }); if (Array.isArray(o.defauts)) r.m.defauts = o.defauts; }
+            var o = JSON.parse(ev.data); if (o && typeof o === "object") {
+              r.json = true; MESURES.forEach(function (x) { var v = o[x[0]]; if (typeof v === "string" && v.trim() !== "") v = Number(v); if (typeof v === "number" && isFinite(v)) r.m[x[0]] = v; }); if (Array.isArray(o.defauts)) r.m.defauts = o.defauts;
+              if (o.mb && typeof o.mb === "object") r.mb = Math.max(r.mb, MB.filter(function (k) { return typeof o.mb[k] === "number"; }).length);
+              if (o.relais && typeof o.relais === "object" && o.relais.etat) r.relais = String(o.relais.etat);
+            }
             else r.brut = String(ev.data).slice(0, 60);
           } catch (e) { r.brut = String(ev.data).slice(0, 60); }
-          if (!t1) t1 = setTimeout(fin, Object.keys(r.m).length > 1 ? 1200 : 3500);
+          if (aMesure(r.m)) { if (!t1) t1 = setTimeout(fin, 1500); } /* une vraie mesure : on collecte encore un peu puis on conclut */
+          else if (r.brut && !r.json) { if (!t1) t1 = setTimeout(fin, 1200); }
+          else if (suivi.attente) { attente = true; suivi.attente(r); }
         };
         w.onclose = function () { if (r.ouvert) r.coupe = true; fin(); };
+      });
+    }
+    /* déjà connecté : attendre que l'état de la page contienne une mesure (jusqu'à ~15 s) */
+    function attendMesuresEtat(suivi) {
+      return new Promise(function (resolve) {
+        var t0 = Date.now();
+        (function tour() {
+          if (aMesure(etat) || Date.now() - t0 > ATTENTE_MESURES || !wsConnecte()) { resolve(); return; }
+          if (suivi) suivi({ relais: relaisInfo && relaisInfo.etat ? String(relaisInfo.etat) : null });
+          setTimeout(tour, 500);
+        })();
       });
     }
     async function testWs() {
@@ -1351,34 +1616,43 @@
       if (typeof WebSocket === "undefined") { e1.ko("Ce navigateur ne gère pas les WebSocket.", "Utilisez un navigateur récent : Chrome, Edge, Firefox ou Safari."); return verdict("danger", "Test impossible", "Ce navigateur est trop ancien."); }
       e1.ok("WebSocket disponible.");
       var e2 = etape("Adresse du relais"), adr = normaliseAdr(wsAdr.value);
-      if (!adr) { e2.ko("Aucune adresse saisie.", "Saisissez l'adresse du relais, par exemple ws://localhost:8765 (ou touchez « Utiliser ws://localhost:8765 » plus haut)."); return verdict("danger", "Adresse manquante"); }
+      if (!adr) { e2.ko("Aucune adresse saisie.", "Ouvrez plutôt la page via l'appli (http://localhost:8080/voiture.html) : l'adresse se règle seule. Sinon saisissez celle du relais, par exemple ws://localhost:8765 pour le script PC."); return verdict("danger", "Adresse manquante"); }
       var u = null; try { u = new URL(adr); } catch (e) {}
       if (!u || !u.hostname) { e2.ko("Adresse illisible : « " + adr + " ».", "Format attendu : ws://ADRESSE:PORT, par exemple ws://192.168.1.20:8765."); return verdict("danger", "Adresse invalide"); }
-      if (!u.port) e2.warn("Adresse : " + adr + " (sans numéro de port).", "Le relais écoute par défaut sur le port 8765 : ajoutez :8765 à la fin de l'adresse.");
+      if (!u.port) e2.warn("Adresse : " + adr + " (sans numéro de port).", "Appli Relais OBD : ws://localhost:8080/ws. Script PC : ajoutez :8765 à la fin de l'adresse.");
       else e2.ok(adr);
       var e3 = etape("Page et sécurité");
       var mixte = location.protocol === "https:" && /^ws:\/\//i.test(adr) && !/^ws:\/\/(localhost|127\.0\.0\.1)/i.test(adr);
       if (mixte) { e3.ko("La page est en HTTPS : le navigateur bloque une adresse ws:// non sécurisée.", "Ouvrez la page en http:// (ou depuis le fichier), ou faites passer le relais derrière un certificat et utilisez wss://. Sur le même appareil, ws://localhost:8765 reste autorisé."); return verdict("danger", "Connexion bloquée par le navigateur"); }
       e3.ok(location.protocol === "https:" ? "Page en HTTPS, adresse locale autorisée." : "Aucun blocage attendu (" + location.protocol.replace(":", "") + ").");
-      var e4 = etape("Relais joignable");
+      var e4 = etape("Relais joignable"), e5 = null;
       var deja = wsConnecte() && Date.now() - wsDernier < 6000, r;
-      if (deja) { e4.ok("Déjà connecté à " + adr + "."); r = { ouvert: true, json: true, nb: 1, m: {} }; MESURES.forEach(function (x) { if (etat[x[0]] != null) r.m[x[0]] = etat[x[0]]; }); r.m.defauts = etat.defauts; }
+      function enAttente(x) {
+        if (!e5) e5 = etape("Données reçues");
+        e5.att("En attente des premières mesures… (jusqu'à 15 s, le boîtier s'initialise)" + (x && x.relais ? " · relais : " + x.relais : ""));
+      }
+      if (deja) {
+        e4.ok("Déjà connecté à " + adr + ".");
+        if (!aMesure(etat)) await attendMesuresEtat(enAttente);
+        r = { ouvert: true, json: true, nb: 1, m: {}, mb: MB.filter(function (k) { return etat.mb[k] != null; }).length }; MESURES.forEach(function (x) { if (etat[x[0]] != null) r.m[x[0]] = etat[x[0]]; }); r.m.defauts = etat.defauts;
+      }
       else {
         e4.att("Connexion à " + adr + "…");
-        r = await wsEssai(adr);
+        r = await wsEssai(adr, { ouvert: function () { e4.ok("Le relais répond à " + adr + "."); }, attente: enAttente });
         if (!r.ouvert) {
-          e4.ko("Aucune réponse de " + adr + ".", "1) Le relais est-il lancé ? Dans un terminal : python relais-obd.py --demo (test sans voiture). 2) Page et relais sur le même réseau Wi-Fi ? 3) Si le relais est sur un autre appareil, remplacez localhost par l'adresse IP affichée au démarrage du relais. 4) Pare-feu : autorisez le port " + (u.port || "8765") + ". 5) Le Wi-Fi d'un boîtier OBD n'a pas internet : restez sur ce réseau seulement pour le relais.");
+          e4.ko("Aucune réponse de " + adr + ".", "1) Le relais est-il démarré dans l'appli « Relais OBD » ? Ouvrez alors la page sur http://localhost:8080/voiture.html (adresse ws://localhost:8080/ws). Avec le script PC : python relais-obd.py --demo pour tester sans voiture. 2) Page et relais sur le même réseau Wi-Fi ? 3) Si le relais est sur un autre appareil, remplacez localhost par l'adresse IP affichée au démarrage du relais. 4) Pare-feu : autorisez le port " + (u.port || "8765") + ". 5) Le Wi-Fi d'un boîtier OBD n'a pas internet : restez sur ce réseau seulement pour le relais.");
           return verdict("danger", "Relais introuvable", "Le relais ne répond pas à cette adresse. Suivez la solution ci-dessus, puis relancez le test.", [{ t: "Voir les commandes du relais", ghost: true, f: function () { ouvreAssistant("vtCmds"); } }]);
         }
         e4.ok("Le relais répond à " + adr + ".");
       }
-      var e5 = etape("Données reçues");
-      if (!r.nb) { e5.ko(r.coupe ? "Le relais a coupé la liaison avant d'envoyer des données." : "Aucun message reçu en 7 secondes.", "Relancez le relais et regardez sa fenêtre : un message ERREUR (port introuvable, boîtier absent, droits) y explique la cause. Vérifiez aussi que c'est bien relais-obd.py qui écoute sur ce port."); return verdict("danger", "Relais joint, mais muet"); }
-      if (!r.json) { e5.ko("Message reçu illisible : « " + (r.brut || "") + " ».", "Ce serveur n'est pas relais-obd.py : il doit envoyer du JSON. Vérifiez l'adresse et le port (8765 par défaut)."); return verdict("danger", "Format inattendu"); }
+      if (!e5) e5 = etape("Données reçues");
+      if (!r.nb) { e5.ko(r.coupe ? "Le relais a coupé la liaison avant d'envoyer des données." : "Aucun message reçu en 15 secondes.", "Redémarrez le relais et lisez son journal (appli : http://localhost:8080/journal) : un message ERREUR (boîtier absent, Bluetooth, droits) y explique la cause. Vérifiez aussi que c'est bien le relais qui écoute à cette adresse."); return verdict("danger", "Relais joint, mais muet"); }
+      if (!r.json) { e5.ko("Message reçu illisible : « " + (r.brut || "") + " ».", "Ce serveur n'est pas le relais OBD : il doit envoyer du JSON. Vérifiez l'adresse : ws://localhost:8080/ws avec l'appli, port 8765 avec le script PC."); return verdict("danger", "Format inattendu"); }
       e5.ok(r.nb + " message" + (r.nb > 1 ? "s" : "") + " JSON reçu" + (r.nb > 1 ? "s" : "") + ".");
       var e6 = etape("Mesures disponibles"), n = etapeMesures(r.m, e6, true);
+      if (r.mb) { var e7 = etape("Données constructeur (calculateur moteur)"); e7.ok(r.mb + " valeur" + (r.mb > 1 ? "s" : "") + " reçue" + (r.mb > 1 ? "s" : "") + " (suie du FAP, turbo, rail…). Elles arrivent progressivement, deux par cycle."); }
       var acts = !wsVoulu ? aFaitConnecter(function () { $("vtWsBtn").click(); window.scrollTo({ top: 0, behavior: "smooth" }); }) : [];
-      if (n >= 3) verdict("ok", "Connexion opérationnelle", n + " mesures sur 8 reçues." + (wsVoulu ? " La page est déjà connectée et se met à jour." : " Touchez « Connecter » pour afficher les données."), acts);
+      if (n >= 3) verdict("ok", "Connexion opérationnelle", n + " mesures sur " + MESURES.length + " reçues." + (wsVoulu ? " La page est déjà connectée et se met à jour." : " Touchez « Connecter » pour afficher les données."), acts);
       else if (n > 0) verdict("warn", "Connexion partielle", "Le relais fonctionne mais la voiture ne fournit que " + n + " mesure" + (n > 1 ? "s" : "") + ".", acts);
       else verdict("danger", "Pas de données de la voiture", "Le relais est joint mais ne reçoit rien de la voiture. Voir la solution de l'étape Mesures.");
     }
@@ -1388,13 +1662,13 @@
       if (pid === "0C") return ["regime", (A * 256 + B) / 4]; if (pid === "0D") return ["vitesse", A]; if (pid === "05") return ["temperatureMoteur", A - 40];
       if (pid === "2F") return ["carburantPct", A * 100 / 255]; if (pid === "42") return ["tensionBatterie", (A * 256 + B) / 1000];
       if (pid === "5E") return ["consoInstantanee", vit > 3 ? ((A * 256 + B) / 20) / vit * 100 : 0]; if (pid === "04") return ["chargeMoteur", A * 100 / 255]; if (pid === "0F") return ["temperatureAdmission", A - 40];
-      if (pid === "0B") return ["suralimentation", (A - 101.3) / 100]; if (pid === "10") return ["debitAir", (A * 256 + B) / 100]; if (pid === "49") return ["pedale", A * 100 / 255];
+      if (pid === "0B") return ["suralimentation", (A - 101.3) / 100]; if (pid === "10") return ["debitAir", (A * 256 + B) / 100]; if (pid === "49") return ["pedale", A * 100 / 255]; if (pid === "11") return ["papillon", A * 100 / 255];
       return null;
     }
     function bleTension(rep) { var m = /(\d{1,2}(?:[.,]\d)?)\s*V/i.exec(rep || ""); var v = m ? parseFloat(m[1].replace(",", ".")) : NaN; return v >= 5 && v <= 20 ? v : null; }
     async function testBle() {
       var e1 = etape("Navigateur compatible");
-      if (!(navigator.bluetooth && navigator.bluetooth.requestDevice)) { e1.ko("Ce navigateur ne gère pas le Bluetooth web (c'est le cas de Firefox, de Safari et de tous les navigateurs sur iPhone ou iPad).", "Ouvrez cette page dans Chrome ou Edge, sur Android ou ordinateur. Sinon utilisez la source WebSocket avec le relais Python."); return verdict("danger", "Bluetooth indisponible ici", "", [{ t: "Utiliser WebSocket", f: function () { choisir("ws"); window.scrollTo({ top: 0 }); } }]); }
+      if (!(navigator.bluetooth && navigator.bluetooth.requestDevice)) { e1.ko("Ce navigateur ne gère pas le Bluetooth web (c'est le cas de Firefox, de Safari et de tous les navigateurs sur iPhone ou iPad).", "Ouvrez cette page dans Chrome ou Edge, sur Android ou ordinateur. Sinon utilisez la source WebSocket avec l'appli « Relais OBD »."); return verdict("danger", "Bluetooth indisponible ici", "", [{ t: "Utiliser WebSocket", f: function () { choisir("ws"); window.scrollTo({ top: 0 }); } }]); }
       if (!dec || !enc) { e1.ko("Ce navigateur est trop ancien (TextDecoder absent).", "Mettez Chrome à jour."); return verdict("danger", "Navigateur trop ancien"); }
       e1.ok("Chrome ou Edge détecté : Bluetooth web disponible.");
       var e2 = etape("Page sécurisée (HTTPS)");
@@ -1403,7 +1677,7 @@
       if (ble.actif) {
         var ea = etape("Liaison déjà active"); ea.ok("Connecté à " + ((ble.dev && ble.dev.name) || "l'adaptateur") + ", lecture en cours.");
         var eb = etape("Mesures disponibles"), nn = etapeMesures(etat, eb, false);
-        return verdict(nn >= 3 ? "ok" : "warn", nn >= 3 ? "Connexion opérationnelle" : "Connexion partielle", nn + " mesures sur 8 lues pour l'instant.");
+        return verdict(nn >= 3 ? "ok" : "warn", nn >= 3 ? "Connexion opérationnelle" : "Connexion partielle", nn + " mesures sur " + MESURES.length + " lues pour l'instant.");
       }
       var e3 = etape("Bluetooth de l'appareil allumé");
       try {
@@ -1437,7 +1711,7 @@
           cs.forEach(function (c) { var p = c.properties; if ((p.notify || p.indicate) && (p.write || p.writeWithoutResponse)) { n = c; w = c; } });
           if (n && w) { notif = n; ecr = w; break; }
         }
-        if (!notif || !ecr) { e6.ko(services.length ? "Ce boîtier n'expose aucun canal série lisible (" + services.length + " service" + (services.length > 1 ? "s" : "") + " trouvé" + (services.length > 1 ? "s" : "") + ")." : "Aucun service Bluetooth lisible sur ce boîtier.", "Ce n'est probablement pas un ELM327 BLE (appareil autre, ou boîtier Bluetooth classique). Choisissez un autre appareil dans la liste, ou utilisez le relais Python."); return verdict("danger", "Boîtier non compatible"); }
+        if (!notif || !ecr) { e6.ko(services.length ? "Ce boîtier n'expose aucun canal série lisible (" + services.length + " service" + (services.length > 1 ? "s" : "") + " trouvé" + (services.length > 1 ? "s" : "") + ")." : "Aucun service Bluetooth lisible sur ce boîtier.", "Ce n'est probablement pas un ELM327 BLE (appareil autre, ou boîtier Bluetooth classique). Choisissez un autre appareil dans la liste, ou utilisez l'appli « Relais OBD »."); return verdict("danger", "Boîtier non compatible"); }
         e6.ok("Canal série trouvé : lecture et écriture disponibles.");
         ble.ecr = ecr; ble.notif = notif;
         var e7 = etape("Réponse de l'ELM327"), rep = "";
@@ -1459,7 +1733,7 @@
           if (m.tensionBatterie == null) { try { var tv = bleTension(await bleEnvoie("ATRV", 3000)); if (tv != null) { m.tensionBatterie = tv; bon++; } } catch (e) {} }
         } catch (e) { e8.ko("La lecture s'est interrompue (" + (e && e.message ? e.message : "erreur") + ").", "Rapprochez-vous du boîtier et relancez. Si cela se répète, le boîtier est probablement un clone instable."); return verdict("danger", "Lecture interrompue"); }
         var nm = etapeMesures(m, e8, true);
-        if (nm >= 3) verdict("ok", "Connexion opérationnelle", nm + " mesures sur 8 lues. Touchez « Connecter maintenant » pour les afficher en direct.", [{ t: "Connecter maintenant", f: function () { setTimeout(function () { $("vtBleBtn").click(); window.scrollTo({ top: 0, behavior: "smooth" }); }, 700); } }]);
+        if (nm >= 3) verdict("ok", "Connexion opérationnelle", nm + " mesures sur " + MESURES.length + " lues. Touchez « Connecter maintenant » pour les afficher en direct.", [{ t: "Connecter maintenant", f: function () { setTimeout(function () { $("vtBleBtn").click(); window.scrollTo({ top: 0, behavior: "smooth" }); }, 700); } }]);
         else if (nm > 0) verdict("warn", "Connexion partielle", "Le boîtier fonctionne mais la voiture ne fournit que " + nm + " mesure" + (nm > 1 ? "s" : "") + ".");
         else verdict("danger", "Pas de données de la voiture", "Le boîtier répond mais la voiture ne lui répond pas. Voir la solution de l'étape Mesures.");
       } finally {
@@ -1489,6 +1763,152 @@
     $("vtVideTest").addEventListener("click", function () { LN.tap(); testerDepuisPage(); });
     $("vtVideDemo").addEventListener("click", function () { LN.tap(); choisir("demo"); });
 
+    /* ================= EXPLORATEUR (lecture seule, servi par l'appli) ================= */
+    var explo = { timer: null, inactifs: 0, dernier: null, enCours: false };
+    var EXPLO_SECTIONS = [
+      { re: /^(calculateurs?|ecus?|modules?)$/i, titre: "Calculateurs qui répondent" },
+      { re: /^(pids?|pidsSupportes|pidsSupportés)$/i, titre: "PID standard pris en charge", puces: true },
+      { re: /^(dids?|constructeur)$/i, titre: "Données constructeur (DID)" },
+      { re: /^(can|idsCan|canIds|ids|trames)$/i, titre: "Identifiants CAN vus" }
+    ];
+    function resume(v) {
+      if (v == null) return "–";
+      if (typeof v !== "object") return String(v);
+      if (Array.isArray(v)) return v.map(resume).join(", ");
+      return Object.keys(v).map(function (k) { var x = v[k]; return k + " " + (x && typeof x === "object" ? JSON.stringify(x) : String(x)); }).join(" · ");
+    }
+    function lignes(v) {
+      if (v == null) return [];
+      if (Array.isArray(v)) return v.map(function (x) {
+        if (x && typeof x === "object") { var id = x.id || x.adresse || x.ecu || x.did || x.pid || x.nom; var r = {}; Object.keys(x).forEach(function (k) { if (x[k] !== id) r[k] = x[k]; }); return { id: id != null ? String(id) : "", t: resume(r) }; }
+        return { id: String(x), t: "" };
+      });
+      if (typeof v === "object") return Object.keys(v).map(function (k) { return { id: k, t: resume(v[k]) }; });
+      return [{ id: "", t: String(v) }];
+    }
+    function octetsTxt(h) { return String(h || "").replace(/\s+/g, "").replace(/(..)(?=.)/g, "$1 "); }
+    /* format réel de l'appli « Relais OBD » (ObdBle.explorer) : dureeS, atma, pid01, didsMoteur, sondage */
+    function sectionsAppli(res) {
+      var out = [], s = res.sondage, d = res.didsMoteur, p = res.pid01;
+      if (s && typeof s === "object") {
+        var cal = Array.isArray(s.calculateurs) ? s.calculateurs : [];
+        var l = cal.map(function (c) {
+          var reps = Array.isArray(c.reponses) ? c.reponses : [];
+          var t = reps.map(function (r) { return "→ " + r.id + (r.positive ? " répond" : " refus " + octetsTxt(r.brut) + " (calculateur présent)"); }).join(", ");
+          if (c.vin && c.vin.texte) t += " · VIN " + c.vin.texte;
+          if (c.serie && c.serie.texte) t += " · n° de série " + c.serie.texte;
+          return { id: String(c.requete || ""), t: t };
+        });
+        if (!l.length) l.push({ id: "", t: "Aucun calculateur n'a répondu." });
+        if (s.sondes != null) l.push({ id: "", t: "Adresses sondées : " + s.sondes + (s.total != null ? " / " + s.total : "") + (s.interrompu ? " (sondage interrompu)" : "") + (s.filtre ? " · filtre " + s.filtre : "") });
+        out.push({ titre: "Calculateurs qui répondent", l: l, n: cal.length });
+      }
+      if (p && typeof p === "object") {
+        var sup = Array.isArray(p.supportes) ? p.supportes : [];
+        out.push({ titre: "PID standard pris en charge", puces: true, l: sup.map(function (x) { return { id: String(x), t: "" }; }) });
+      }
+      if (d && typeof d === "object") {
+        var ok = 0, ld = Object.keys(d).map(function (k) {
+          var x = d[k] || {}, nm = MB_NOMS[x.cle], v = typeof x.valeur === "number" && isFinite(x.valeur) ? x.valeur : null, t;
+          if (v != null) { ok++; t = x.cle === "rapport" ? (v <= 0 ? "N" : String(Math.round(v))) : (x.cle === "kilometrage" ? Math.round(v).toLocaleString("fr-FR") : fmt(v, nm ? nm[2] : 2)) + (nm && nm[1] ? " " + nm[1] : ""); }
+          else t = x.refus ? "refusée (7F 22 " + x.refus + ")" : "pas de réponse";
+          return { id: k, t: (nm ? nm[0] : x.cle || "") + " : " + t + (x.brut ? " · brut " + x.brut : ""), o: MB.indexOf(x.cle) < 0 ? 99 : MB.indexOf(x.cle) };
+        }).sort(function (a, b) { return a.o - b.o; }); /* ordre du contrat (les clés « 2006 »… seraient sinon triées comme des nombres) */
+        out.push({ titre: "Données constructeur (DID)", l: ld, n: ok + "/" + ld.length });
+      }
+      return out;
+    }
+    function sectionsExplo(res) {
+      var out = [];
+      if (!res || typeof res !== "object") return out;
+      if (res.sondage || res.pid01 || res.didsMoteur || res.atma) {
+        out = sectionsAppli(res);
+        res = res.atma ? { can: res.atma } : {}; /* l'écoute CAN passe par le traitement générique ci-dessous */
+      }
+      var vues = { interrompu: 1, dureeS: 1 };
+      EXPLO_SECTIONS.forEach(function (sec) { Object.keys(res).forEach(function (k) {
+        if (vues[k] || !sec.re.test(k)) return; vues[k] = 1;
+        var v = res[k], l;
+        if (/CAN/.test(sec.titre) && v && typeof v === "object" && !Array.isArray(v) && ("ids" in v || "trames" in v)) {
+          l = lignes(v.ids).map(function (x) { return { id: x.id, t: x.t ? x.t + (Number(x.t) > 1 ? " trames" : " trame") : "" }; });
+          if (!l.length) l = [{ id: "", t: "Aucun identifiant vu" + (v.trames != null ? " (" + v.trames + " trame" + (v.trames > 1 ? "s" : "") + ")" : "") + " : normal sur Mercedes, la passerelle filtre le réseau." }];
+          else if (v.trames != null) l.push({ id: "", t: "Total : " + v.trames + " trames" });
+          out.push({ titre: sec.titre, l: l, n: Object.keys(v.ids || {}).length });
+        } else out.push({ titre: sec.titre, puces: sec.puces, l: lignes(v) });
+      }); });
+      Object.keys(res).forEach(function (k) { if (!vues[k]) out.push({ titre: k, l: lignes(res[k]) }); });
+      return out;
+    }
+    function afficheExplo(j) {
+      if (!j || typeof j !== "object") return;
+      explo.dernier = j;
+      var et = String(j.etat || "inactif"), pr = clamp(Number(j.progression) || 0, 0, 100), err = j.erreur, msg = j.message ? String(j.message) : "";
+      var interrompu = exploInterrompu(j), perdue = /perdue/i.test(msg), duree = j.resultats && typeof j.resultats.dureeS === "number" ? " Durée : " + j.resultats.dureeS + " s." : "";
+      if (msg && !/[.!?…]$/.test(msg)) msg += ".";
+      $("vtExploProg").style.width = (et === "fini" ? 100 : pr) + "%";
+      var txt, cl;
+      if (et === "en cours") { txt = "Exploration en cours… " + Math.round(pr) + " % · " + (j.etape || etapeExplo(pr)); cl = "att"; }
+      else if (et === "fini" && interrompu) { txt = "Exploration interrompue : résultats partiels." + (msg && !/^Exploration termin/i.test(msg) ? " " + msg : "") + duree + (perdue ? " La lecture reprendra dès que le boîtier sera de nouveau joint." : " La lecture normale a repris."); cl = "ko"; }
+      else if (et === "fini") { txt = "Exploration terminée." + (msg && !/^Exploration termin/i.test(msg) ? " " + msg : "") + duree + " La lecture normale a repris."; cl = "ok"; }
+      else { txt = err ? String(err) : msg || "Aucune exploration lancée."; cl = err || exploRefus(j) ? "ko" : ""; }
+      $("vtExploStatut").textContent = txt; $("vtExploPoint").className = "vt-point " + cl;
+      var enCours = et === "en cours";
+      $("vtExploBtn").disabled = enCours; $("vtExploBtn").textContent = enCours ? "Exploration en cours…" : "Lancer l'exploration (lecture seule)";
+      var z = $("vtExploRes"), secs = sectionsExplo(j.resultats);
+      var sig = JSON.stringify(j.resultats || null);
+      $("vtExploCopie").disabled = !secs.length;
+      if (z.getAttribute("data-sig") === sig) return; z.setAttribute("data-sig", sig); z.innerHTML = "";
+      secs.forEach(function (sec) {
+        var d = document.createElement("div"); d.className = "vt-explo-bloc";
+        var h = document.createElement("h4"); h.textContent = sec.titre; var n = document.createElement("span"); n.textContent = sec.n != null ? sec.n : sec.l.length; h.appendChild(n); d.appendChild(h);
+        if (!sec.l.length) { var p = document.createElement("p"); p.className = "vt-petit"; p.textContent = "Aucun"; d.appendChild(p); }
+        else if (sec.puces) { var c = document.createElement("div"); c.className = "vt-chips"; sec.l.forEach(function (x) { var k = document.createElement("code"); k.textContent = x.id + (x.t ? " " + x.t : ""); c.appendChild(k); }); d.appendChild(c); }
+        else {
+          var ul = document.createElement("ul");
+          sec.l.forEach(function (x) { var li = document.createElement("li"); if (x.id) { var k = document.createElement("code"); k.textContent = x.id; li.appendChild(k); } if (x.t) li.appendChild(document.createTextNode((x.id ? " " : "") + x.t)); ul.appendChild(li); });
+          d.appendChild(ul);
+        }
+        z.appendChild(d);
+      });
+    }
+    function exploInterrompu(j) {
+      var r = j && j.resultats;
+      return !!(r && (r.interrompu || (r.sondage && r.sondage.interrompu))) || (!!j && j.etat === "fini" && /interromp|perdue/i.test(String(j.message || "")));
+    }
+    /* refus du relais (non connecté au boîtier) : inutile d'attendre */
+    function exploRefus(j) { return !!j && j.etat !== "en cours" && j.etat !== "fini" && /impossible|non connect/i.test(String(j.message || "")); }
+    /* étapes d'ObdBle.explorer : 0-10 écoute CAN, 10-15 PID, 15-25 DIDs, 25-100 sondage */
+    function etapeExplo(p) { return p < 10 ? "écoute du réseau CAN" : p < 15 ? "PID mode 01" : p < 25 ? "DIDs constructeur" : p < 100 ? "sondage des calculateurs" : "remise à l'état normal"; }
+    function exploGet(url) { return fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
+    function exploSuivi() {
+      clearTimeout(explo.timer);
+      explo.timer = setTimeout(function () {
+        exploGet("/api/explorer").then(function (j) {
+          afficheExplo(j);
+          if (j.etat === "en cours") { explo.inactifs = 0; exploSuivi(); }
+          else if (j.etat !== "fini" && !j.erreur && !exploRefus(j) && ++explo.inactifs < 4) exploSuivi(); /* le lancement peut prendre un instant */
+          else explo.enCours = false;
+        }, function (e) { explo.enCours = false; $("vtExploStatut").textContent = "Relais injoignable (" + e.message + ")."; $("vtExploPoint").className = "vt-point ko"; $("vtExploBtn").disabled = false; });
+      }, 1000);
+    }
+    function texteExplo() {
+      var j = explo.dernier || {}, l = ["Exploration du véhicule (lecture seule) - " + new Date().toLocaleString("fr-FR"), "État : " + (j.etat || "?") + (exploInterrompu(j) ? " (interrompue, résultats partiels)" : "") + (j.message ? " - " + j.message : "") + (j.resultats && typeof j.resultats.dureeS === "number" ? " - durée " + j.resultats.dureeS + " s" : "")];
+      sectionsExplo(j.resultats).forEach(function (sec) { l.push("", sec.titre + " (" + sec.l.length + ") :"); sec.l.forEach(function (x) { l.push("  " + x.id + (x.t ? " : " + x.t : "")); }); });
+      return l.join("\n");
+    }
+    if (surLocal) {
+      $("vtExplo").hidden = false;
+      $("vtExploBtn").addEventListener("click", function () {
+        LN.tap(); if (explo.enCours) return;
+        explo.enCours = true; explo.inactifs = 0;
+        $("vtExploBtn").disabled = true; $("vtExploStatut").textContent = "Lancement de l'exploration…"; $("vtExploPoint").className = "vt-point att";
+        exploGet("/api/explorer?lancer=1").then(function (j) { afficheExplo(j); if (j.etat !== "fini" && !(j.etat !== "en cours" && (j.erreur || exploRefus(j)))) exploSuivi(); else explo.enCours = false; },
+          function (e) { explo.enCours = false; $("vtExploBtn").disabled = false; $("vtExploStatut").textContent = "Lancement impossible (" + e.message + "). Le relais est-il démarré dans l'appli ?"; $("vtExploPoint").className = "vt-point ko"; });
+      });
+      $("vtExploCopie").addEventListener("click", function () { LN.tap(); copier(texteExplo(), "Résultats copiés"); });
+      exploGet("/api/explorer").then(function (j) { afficheExplo(j); if (j.etat === "en cours") { explo.enCours = true; exploSuivi(); } }, function () {});
+    }
+
     /* écran jamais vide : message clair quand la source choisie ne donne rien */
     function majVide() {
       var z = $("vtVide");
@@ -1509,7 +1929,8 @@
       var m = {}; MESURES.forEach(function (x) { if (etat[x[0]] != null) m[x[0]] = Math.round(etat[x[0]] * 100) / 100; });
       var ouv = Object.keys(PORTES).filter(function (k) { return etat.portes[k]; });
       var al = TEM.filter(function (t) { return lampe(t.k); }).map(function (t) { return t.nom; });
-      LN.sauve(DK, { t: Date.now(), src: source, m: m, ouv: ouv, al: al, dtc: etat.defauts.slice() });
+      var mb = {}; MB.forEach(function (k) { if (etat.mb[k] != null) mb[k] = Math.round(etat.mb[k] * 100) / 100; });
+      LN.sauve(DK, { t: Date.now(), src: source, m: m, mb: mb, ouv: fourni("portes") ? ouv : null, al: al, alNd: !fourni("feux"), dtc: etat.defauts.slice() });
     }
     setInterval(function () { sauveDernier(false); }, 5000);
     document.addEventListener("visibilitychange", function () { if (document.hidden) sauveDernier(false); });
@@ -1528,15 +1949,17 @@
       function cell(n, v, petit) { var c = document.createElement("div"); var s = document.createElement("span"); s.textContent = n; var b = document.createElement("b"); if (petit) b.className = "petit"; b.textContent = v; c.appendChild(s); c.appendChild(b); g.appendChild(c); }
       MESURES.forEach(function (x) { if (d.m[x[0]] != null) cell(x[1], fmt(d.m[x[0]], x[3]) + " " + x[2]); });
       cell("Codes défauts", d.dtc && d.dtc.length ? d.dtc.join(", ") : "Aucun", !(d.dtc && d.dtc.length));
-      cell("Ouvrants ouverts", d.ouv && d.ouv.length ? d.ouv.map(function (k) { return PORTES[k]; }).join(", ") : "Aucun", true);
-      cell("Témoins allumés", d.al && d.al.length ? d.al.join(", ") : "Aucun", true);
+      if (d.mb) MB.forEach(function (k) { if (d.mb[k] != null && k !== "rapport") cell(MB_NOMS[k][0], fmt(d.mb[k], MB_NOMS[k][2]) + " " + MB_NOMS[k][1]); });
+      cell("Ouvrants ouverts", d.ouv === null ? "Non fourni par la voiture" : d.ouv && d.ouv.length ? d.ouv.map(function (k) { return PORTES[k]; }).join(", ") : "Aucun", true);
+      cell("Témoins allumés", d.al && d.al.length ? d.al.join(", ") : d.alNd ? "Non fourni par la voiture" : "Aucun", true);
       $("vtDernierNote").textContent = "Enregistré sur cet appareil le " + quand(d.t) + " (source : " + (SRC_NOM[d.src] || "inconnue") + "). Disponible sans connexion.";
     }
     $("vtDernierCopie").addEventListener("click", function () {
       LN.tap(); var d = lireDernier(); if (!d) { LN.toast("Aucun relevé enregistré"); return; }
       var l = ["Dernier relevé enregistré - " + new Date(d.t).toLocaleString("fr-FR") + " (" + (SRC_NOM[d.src] || "?") + ")"];
       MESURES.forEach(function (x) { if (d.m[x[0]] != null) l.push("  " + x[1] + " : " + fmt(d.m[x[0]], x[3]) + " " + x[2]); });
-      l.push("  Codes défauts : " + (d.dtc && d.dtc.length ? d.dtc.join(", ") : "aucun"), "  Ouvrants ouverts : " + (d.ouv && d.ouv.length ? d.ouv.map(function (k) { return PORTES[k]; }).join(", ") : "aucun"), "  Témoins allumés : " + (d.al && d.al.length ? d.al.join(", ") : "aucun"));
+      if (d.mb) MB.forEach(function (k) { if (d.mb[k] != null && k !== "rapport") l.push("  " + MB_NOMS[k][0] + " : " + fmt(d.mb[k], MB_NOMS[k][2]) + " " + MB_NOMS[k][1]); });
+      l.push("  Codes défauts : " + (d.dtc && d.dtc.length ? d.dtc.join(", ") : "aucun"), "  Ouvrants ouverts : " + (d.ouv === null ? "non fourni par la voiture" : d.ouv && d.ouv.length ? d.ouv.map(function (k) { return PORTES[k]; }).join(", ") : "aucun"), "  Témoins allumés : " + (d.al && d.al.length ? d.al.join(", ") : d.alNd ? "non fournis par la voiture" : "aucun"));
       copier(l.join("\n"), "Relevé copié");
     });
 
@@ -1545,10 +1968,10 @@
     function p2(n) { return (n < 10 ? "0" : "") + n; }
     function exporterCsv() {
       if (!histo.length) { LN.toast("Aucune mesure à exporter pour l'instant"); return; }
-      var L = ["Date et heure;Vitesse (km/h);Régime (tr/min);Température moteur (°C);Carburant (%);Tension batterie (V);Origine"];
+      var L = ["Date et heure;Vitesse (km/h);Régime (tr/min);Température moteur (°C);Carburant (%);Tension batterie (V);Suie FAP (g);Température FAP (°C);Origine"];
       histo.forEach(function (h) {
         var d = new Date(h.t);
-        L.push([d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds()), num(h.v, 0), num(h.r, 0), num(h.tc, 0), num(h.cb, 0), num(h.u, 2), h.d ? "Démo" : "Mesure réelle"].join(";"));
+        L.push([d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds()), num(h.v, 0), num(h.r, 0), num(h.tc, 0), num(h.cb, 0), num(h.u, 2), num(h.sg, 1), num(h.ft, 0), h.d ? "Démo" : "Mesure réelle"].join(";"));
       });
       var n = new Date(), nom = "voiture-mesures-" + n.getFullYear() + p2(n.getMonth() + 1) + p2(n.getDate()) + "-" + p2(n.getHours()) + p2(n.getMinutes()) + ".csv";
       try {
@@ -1566,7 +1989,7 @@
       if (source === "demo") p.push("Mode démonstration, les valeurs sont fictives.");
       else if (!(maj > 0 && Date.now() - maj < 10000)) return "Je ne reçois aucune donnée de la voiture pour l'instant. Ouvrez l'assistant de connexion pour tester la liaison.";
       var ouv = Object.keys(PORTES).filter(function (k) { return etat.portes[k]; });
-      if (source === "ble") p.push("Les portes ne sont pas lues par le boîtier Bluetooth.");
+      if (!fourni("portes")) p.push("L'état des portes n'est pas fourni par la voiture.");
       else if (ouv.length) p.push("Attention, " + ouv.map(function (k) { return PORTES[k].toLowerCase() + " ouvert" + (k === "coffre" || k === "capot" ? "" : "e"); }).join(", ") + ".");
       else p.push("Toutes les portes sont fermées.");
       var al = TEM.filter(function (t) { return lampe(t.k); }).map(function (t) { return t.nom.toLowerCase(); });

@@ -1,5 +1,5 @@
 /* Service worker : le site fonctionne hors ligne une fois visité (cache d'abord, réseau en secours). */
-var V = "lanceur-v6";
+var V = "lanceur-v7";
 var FICHIERS = ["./", "index.html", "conduite.html", "voiture.html", "outils.html", "media.html", "jeux.html", "shared.css", "shared.js", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FICHIERS); }).then(function () { return self.skipWaiting(); }));

@@ -151,7 +151,10 @@ class LocalServer(private val ctx: Context, private val port: Int = 8080) {
         if (path == "/api/explorer") {
             val lancer = query.split('&').any { it == "lancer=1" }
             // Lancement refusé depuis une page d'un autre site (seules les pages locales peuvent le demander).
-            if (lancer && !originOk(headers["origin"])) {
+            // Une simple balise <img src=".../api/explorer?lancer=1"> d'un autre site n'envoie pas d'Origin :
+            // Chrome / WebView envoient alors Sec-Fetch-Site « cross-site » (ou « same-site » pour un autre port local).
+            val site = headers["sec-fetch-site"]
+            if (lancer && (!originOk(headers["origin"]) || (site != null && site != "same-origin" && site != "none"))) {
                 respond(out, 403, "text/plain; charset=utf-8", "Origine refusée".toByteArray()); return
             }
             val o = obd
