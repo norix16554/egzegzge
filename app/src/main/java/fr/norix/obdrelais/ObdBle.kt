@@ -54,6 +54,7 @@ class ObdBle(
                 } catch (e: InterruptedException) {
                     break
                 } catch (e: Exception) {
+                    log("ERREUR : ${e.message ?: e.javaClass.simpleName}")
                     onStatus("Erreur : ${e.message ?: e.javaClass.simpleName}")
                 }
                 cleanup()
@@ -107,6 +108,8 @@ class ObdBle(
         }
     }
 
+    private fun log(m: String) = Journal.add(m)
+
     private fun receive(bytes: ByteArray) {
         synchronized(buf) {
             buf.append(String(bytes, Charsets.UTF_8))
@@ -122,6 +125,7 @@ class ObdBle(
         val dev = adapter.getRemoteDevice(address)
 
         onStatus("Connexion à $name…")
+        log("Connexion à $name ($address)")
         connLatch = CountDownLatch(1); svcLatch = CountDownLatch(1); linked = false
         gatt = dev.connectGatt(ctx, false, cb, BluetoothDevice.TRANSPORT_LE)
         if (!connLatch.await(20, TimeUnit.SECONDS) || !linked) throw Exception("boîtier introuvable (contact mis ? appli Car Scanner fermée ?)")
@@ -133,6 +137,15 @@ class ObdBle(
         var n: BluetoothGattCharacteristic? = null
         var w: BluetoothGattCharacteristic? = null
         for (s in g.services) {
+            log("Service ${s.uuid} : " + s.characteristics.joinToString { c -> "${c.uuid.toString().substring(0, 8)}(p=${c.properties})" })
+        }
+        val connus = listOf("e7810a71-73ae-499d-8c15-faa9aef0c3f2", "0000fff0", "0000ffe0", "000018f0")
+        val ordre = g.services.sortedBy { sv ->
+            val u = sv.uuid.toString().lowercase()
+            val i = connus.indexOfFirst { u.startsWith(it) }
+            if (i < 0) 99 else i
+        }.filter { sv -> !sv.uuid.toString().lowercase().let { it.startsWith("00001800") || it.startsWith("00001801") || it.startsWith("0000180a") } }
+        for (s in ordre) {
             var sn: BluetoothGattCharacteristic? = null
             var sw: BluetoothGattCharacteristic? = null
             var both: BluetoothGattCharacteristic? = null
@@ -140,14 +153,14 @@ class ObdBle(
                 val p = c.properties
                 val notif = (p and (BluetoothGattCharacteristic.PROPERTY_NOTIFY or BluetoothGattCharacteristic.PROPERTY_INDICATE)) != 0
                 val wr = (p and (BluetoothGattCharacteristic.PROPERTY_WRITE or BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE)) != 0
-                if (notif && wr) both = c else {
-                    if (notif && sn == null) sn = c
-                    if (wr && sw == null) sw = c
-                }
+                if (notif && wr && both == null) both = c
+                if (notif && sn == null) sn = c
+                if (wr && sw == null) sw = c
             }
             if (both != null) { n = both; w = both; break }
             if (sn != null && sw != null) { n = sn; w = sw; break }
         }
+        log("Canal choisi : lecture ${n?.uuid} / écriture ${w?.uuid}")
         if (n == null || w == null) throw Exception("ce boîtier n'a pas de liaison série BLE (ce n'est pas un ELM327 BLE)")
         rx = n; tx = w
 
@@ -158,12 +171,14 @@ class ObdBle(
             d.value = if ((n.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY) != 0)
                 BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE else BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
             g.writeDescriptor(d)
-            descLatch.await(5, TimeUnit.SECONDS)
-        }
+            val ok = descLatch.await(5, TimeUnit.SECONDS)
+            log("Notifications activées : " + (if (ok) "oui" else "pas de confirmation"))
+        } else log("Pas de descripteur 2902 sur la caractéristique de lecture")
 
         onStatus("Initialisation de l'ELM327…")
         for (cmd in listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATSP0")) {
-            send(cmd, if (cmd == "ATZ") 8000 else 5000)
+            val r = send(cmd, if (cmd == "ATZ") 8000 else 5000)
+            log("$cmd → " + (r?.trim()?.replace(Regex("\\s+"), " ") ?: "(aucune réponse)"))
             Thread.sleep(80)
         }
 
@@ -182,6 +197,7 @@ class ObdBle(
                 if (!running || !linked) break
                 if ((manque[pid] ?: 0) >= 3) continue
                 val rep = send("01$pid", 4000)
+                if (cycle < 2) log("01$pid → " + (rep?.trim()?.replace(Regex("\\s+"), " ") ?: "(aucune réponse)"))
                 if (rep == null) {
                     fails++
                     if (fails >= 6) throw Exception("plus de réponse du boîtier")
@@ -223,6 +239,7 @@ class ObdBle(
                 if (r != null) dtcs = codes(r)
             }
             onJson(json())
+            if (cycle == 0) log("Premier cycle envoyé : " + json())
             cycle++
             Thread.sleep(40)
         }

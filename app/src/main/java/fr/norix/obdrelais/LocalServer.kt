@@ -148,6 +148,9 @@ class LocalServer(private val ctx: Context, private val port: Int = 8080) {
         if (path == "/api/etat") {
             respond(out, 200, "application/json; charset=utf-8", lastJson.toByteArray()); return
         }
+        if (path == "/journal") {
+            respond(out, 200, "text/plain; charset=utf-8", ("Relais OBD — état : " + RelayService.etat + "\n\n" + Journal.texte()).toByteArray()); return
+        }
         if (path == "/") path = "/index.html"
         if (path.contains("..")) { respond(out, 400, "text/plain", "Requête invalide".toByteArray()); return }
         val bytes = try {

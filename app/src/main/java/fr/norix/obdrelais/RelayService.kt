@@ -22,6 +22,7 @@ class RelayService : Service() {
         @Volatile var listener: ((String) -> Unit)? = null
 
         fun setStatus(s: String) {
+            if (s != etat) Journal.add("État : $s")
             etat = s
             listener?.invoke(s)
         }
