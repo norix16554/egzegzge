@@ -51,6 +51,7 @@ class MainActivity : Activity() {
     private val cGris = Color.parseColor("#7C8797")
 
     private val urlTableau = "http://localhost:8080/voiture.html"
+    private val urlJournal = "http://localhost:8080/journal"
 
     private val fontMedium: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     private val fontNormal: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
@@ -268,6 +269,26 @@ class MainActivity : Activity() {
                 Toast.makeText(this, "Aucun navigateur disponible", Toast.LENGTH_LONG).show()
             }
         }, boutonLp(56).apply { topMargin = dp(12) })
+
+        // Lien discret vers le journal de diagnostic (texte brut servi par le relais).
+        carte.addView(TextView(this).apply {
+            text = "Voir le journal"
+            textSize = 14f
+            typeface = fontMedium
+            gravity = Gravity.CENTER
+            setTextColor(cTexte2)
+            paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+            isClickable = true
+            isFocusable = true
+            background = pressable(panneau(Color.TRANSPARENT, Color.TRANSPARENT, 14f, 0), cAccent)
+            setOnClickListener {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(urlJournal)))
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "Aucun navigateur disponible", Toast.LENGTH_LONG).show()
+                }
+            }
+        }, boutonLp(44).apply { topMargin = dp(8) })
         return carte
     }
 

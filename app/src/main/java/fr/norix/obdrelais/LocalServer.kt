@@ -27,6 +27,8 @@ class LocalServer(private val ctx: Context, private val port: Int = 8080) {
     private var server: ServerSocket? = null
     private val clients = CopyOnWriteArrayList<Client>()
     @Volatile private var lastJson: String = "{}"
+    /** Lecteur OBD courant (pour l'explorateur) ; null si aucun boîtier n'est choisi. */
+    @Volatile var obd: ObdBle? = null
 
     fun start() {
         if (running) return
@@ -84,10 +86,11 @@ class LocalServer(private val ctx: Context, private val port: Int = 8080) {
                 if (i > 0) headers[l.substring(0, i).trim().lowercase()] = l.substring(i + 1).trim()
             }
             val path = parts[1].substringBefore('?')
+            val query = parts[1].substringAfter('?', "")
             if (path == "/ws" && headers["upgrade"]?.lowercase() == "websocket") {
                 websocket(sock, input, out, headers)
             } else {
-                serveFile(out, path)
+                serveFile(out, path, query, headers)
                 sock.close()
             }
         } catch (e: Exception) {
@@ -143,8 +146,19 @@ class LocalServer(private val ctx: Context, private val port: Int = 8080) {
         }
     }
 
-    private fun serveFile(out: OutputStream, rawPath: String) {
+    private fun serveFile(out: OutputStream, rawPath: String, query: String, headers: Map<String, String>) {
         var path = rawPath
+        if (path == "/api/explorer") {
+            val lancer = query.split('&').any { it == "lancer=1" }
+            // Lancement refusé depuis une page d'un autre site (seules les pages locales peuvent le demander).
+            if (lancer && !originOk(headers["origin"])) {
+                respond(out, 403, "text/plain; charset=utf-8", "Origine refusée".toByteArray()); return
+            }
+            val o = obd
+            val body = o?.explorateur(lancer)
+                ?: "{\"etat\":\"inactif\",\"progression\":0,\"resultats\":{},\"message\":\"Relais non connecté au boîtier\"}"
+            respond(out, 200, "application/json; charset=utf-8", body.toByteArray(Charsets.UTF_8)); return
+        }
         if (path == "/api/etat") {
             respond(out, 200, "application/json; charset=utf-8", lastJson.toByteArray()); return
         }
@@ -172,7 +186,7 @@ class LocalServer(private val ctx: Context, private val port: Int = 8080) {
     }
 
     private fun respond(out: OutputStream, code: Int, type: String, body: ByteArray) {
-        val msg = when (code) { 200 -> "OK"; 400 -> "Bad Request"; 404 -> "Not Found"; else -> "Error" }
+        val msg = when (code) { 200 -> "OK"; 400 -> "Bad Request"; 403 -> "Forbidden"; 404 -> "Not Found"; else -> "Error" }
         out.write(
             ("HTTP/1.1 $code $msg\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\n" +
                 "Cache-Control: no-cache\r\nConnection: close\r\n\r\n").toByteArray()

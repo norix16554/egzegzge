@@ -56,6 +56,7 @@ class RelayService : Service() {
             } else {
                 val b = ObdBle(applicationContext, { json -> srv.broadcast(json) }, { s -> update(s) })
                 ble = b
+                srv.obd = b
                 b.start(addr, name)
             }
         }
